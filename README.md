@@ -1,4 +1,10 @@
 # EXO-Launcher
+
+
+DOWNLOAD LATEST RELEASE ON THE RIGHT!
+
+
+
 The Official EXO Launcher
 
 Drag & Drop into your game folder. 
