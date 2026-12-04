@@ -1,0 +1,642 @@
+--- a/gui/ExoLauncher.cs
++++ b/gui/ExoLauncher.cs
+@@ -13,9 +13,9 @@
+ [assembly: AssemblyProduct("FuzeEXO")]
+ [assembly: AssemblyCompany("FuzeEXO")]
+ [assembly: AssemblyDescription("Game launcher and shader warmup for EXO Renderer")]
+-[assembly: AssemblyVersion("2026.12.4.4")]
+-[assembly: AssemblyFileVersion("2026.12.4.4")]
+-[assembly: AssemblyInformationalVersion("2026.12.04.4")]
++[assembly: AssemblyVersion("2026.12.4.5")]
++[assembly: AssemblyFileVersion("2026.12.4.5")]
++[assembly: AssemblyInformationalVersion("2026.12.04.5")]
+ internal static class ExoLauncher
+ {
+     internal const string Play = "EXO Launcher.cmd";
+@@ -123,7 +123,17 @@
+         }
+         finally { if (File.Exists(tmp)) File.Delete(tmp); }
+     }
+-    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile)
++    internal static string WarmCachePreference(string moviePreference)
++    {
++        return Path.Combine(Path.GetDirectoryName(moviePreference), "keep-warm-cache.txt");
++    }
++    internal static bool ReadKeepWarmCache(string file)
++    {
++        try { return File.Exists(file) && new FileInfo(file).Length <= 16 && File.ReadAllText(file).Trim() == "1"; }
++        catch (IOException) { return false; }
++        catch (UnauthorizedAccessException) { return false; }
++    }
++    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false)
+     {
+         if (name != Play && name != Warm) throw new ArgumentException("Unknown launcher command.");
+         if (!File.Exists(Path.Combine(folder, name))) throw new FileNotFoundException("Could not find " + name + " beside EXO Launcher.exe.");
+@@ -141,6 +151,7 @@
+             info.EnvironmentVariables["VICTORY_GAME_DIR"] = game;
+         }
+         else if (!fixture) throw new InvalidDataException("Select your game folder before playing.");
++        info.EnvironmentVariables["EXO_KEEP_WARM_CACHE"] = keepWarmCache ? "1" : "0";
+         if (name == Play) info.EnvironmentVariables["EXO_SKIP_PRERECORDED"] = skip ? "1" : "0";
+         if (name == Warm && progressFile != null) info.EnvironmentVariables["EXO_WARM_PROGRESS_FILE"] = progressFile;
+         return Process.Start(info);
+@@ -152,6 +163,7 @@
+     private readonly bool fixture;
+     private readonly ToolTip tip = new ToolTip();
+     internal readonly CheckBox Movies = new CheckBox();
++    internal readonly CheckBox KeepWarmCache = new CheckBox();
+     internal readonly Button PlayButton = new Button();
+     internal readonly Button WarmButton = new Button();
+     internal readonly Button FluxerButton = new Button();
+@@ -181,7 +193,7 @@
+         Text = "EXO Launcher";
+         AutoScaleDimensions = new SizeF(96, 96);
+         AutoScaleMode = AutoScaleMode.Dpi;
+-        ClientSize = new Size(454, 361);
++        ClientSize = new Size(454, 424);
+         BackColor = ExoLauncher.Back;
+         ForeColor = ExoLauncher.TextColor;
+         Font = new Font("Segoe UI", 10);
+@@ -209,15 +221,29 @@
+         Controls.Add(Movies);
+         Controls.Add(new Label { Text = "Use the in-game Skip prompt for story scenes.", Location = new Point(48, 181),
+             Size = new Size(380, 29), ForeColor = Color.FromArgb(180, 192, 185), Font = new Font("Segoe UI", 9) });
+-        ConfigureButton(FolderButton, "Change game folder", new Rectangle(28, 216, 398, 32), false);
++        KeepWarmCache.Text = "Keep warm cache";
++        KeepWarmCache.AutoSize = true;
++        KeepWarmCache.Location = new Point(28, 216);
++        string cachePreference = ExoLauncher.WarmCachePreference(settings);
++        KeepWarmCache.Checked = ExoLauncher.ReadKeepWarmCache(cachePreference);
++        KeepWarmCache.CheckedChanged += delegate
++        {
++            try { ExoLauncher.SaveMovies(cachePreference, KeepWarmCache.Checked); }
++            catch (Exception e) { Error("Could not save the warm-cache preference. " + e.Message); }
++        };
++        tip.SetToolTip(KeepWarmCache, "Reuse a verified warmup on later launches. Missing or incompatible data is prepared again. Warm shaders always checks for new pipelines.");
++        Controls.Add(KeepWarmCache);
++        Controls.Add(new Label { Text = "Reuse prepared shaders on later launches.", Location = new Point(48, 244),
++            Size = new Size(380, 29), ForeColor = Color.FromArgb(180, 192, 185), Font = new Font("Segoe UI", 9) });
++        ConfigureButton(FolderButton, "Change game folder", new Rectangle(28, 279, 398, 32), false);
+         FolderButton.Font = new Font("Segoe UI", 9);
+         FolderButton.Click += delegate { ChooseGameFolder(); };
+         UpdateFolderButton();
+-        status.SetBounds(28, 264, 398, 60);
++        status.SetBounds(28, 327, 398, 60);
+         status.ForeColor = Color.FromArgb(213, 228, 216);
+         status.AutoEllipsis = true;
+         Controls.Add(status);
+-        ConfigureButton(FluxerButton, ExoLauncher.FluxerText, new Rectangle(28, 328, 398, 40), false);
++        ConfigureButton(FluxerButton, ExoLauncher.FluxerText, new Rectangle(28, 391, 398, 40), false);
+         FluxerButton.Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold);
+         FluxerButton.AccessibleName = ExoLauncher.FluxerText;
+         FluxerButton.Visible = FluxerButton.Enabled = false;
+@@ -227,7 +253,7 @@
+             SetFluxer(false);
+             openFluxerGeneration = readiness.Request();
+         };
+-        credits = new LinkLabel { Text = "Credits and third-party software", AutoSize = true, Location = new Point(28, 329),
++        credits = new LinkLabel { Text = "Credits and third-party software", AutoSize = true, Location = new Point(28, 392),
+             LinkColor = ExoLauncher.Green, ActiveLinkColor = ExoLauncher.TextColor, VisitedLinkColor = ExoLauncher.Green,
+             AccessibleName = "EXO credits and third-party software" };
+         credits.LinkClicked += delegate { ShowCredits(); };
+@@ -250,8 +276,8 @@
+         using (Graphics graphics = CreateGraphics())
+         {
+             float scale = graphics.DpiY / 96f;
+-            ClientSize = new Size(ClientSize.Width, (int)Math.Round((ready ? 416 : 361) * scale));
+-            credits.Top = (int)Math.Round((ready ? 384 : 329) * scale);
++            ClientSize = new Size(ClientSize.Width, (int)Math.Round((ready ? 479 : 424) * scale));
++            credits.Top = (int)Math.Round((ready ? 447 : 392) * scale);
+         }
+     }
+     private void QueueReadiness(int token, string key, bool ready, bool complete)
+@@ -336,7 +362,7 @@
+                 throw new FileNotFoundException("Setup is missing. Extract the entire launcher ZIP into a new folder.");
+             var job = new LauncherSetup(root, selected);
+             setup = job;
+-            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = FolderButton.Enabled = false;
++            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = false;
+             SetStatus("Checking your game folder and bundled launcher files...");
+             job.Start(delegate(int code, string message)
+             {
+@@ -347,7 +373,7 @@
+         catch (Exception e)
+         {
+             if (setup != null) { setup.Dispose(); setup = null; }
+-            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = FolderButton.Enabled = true;
++            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = true;
+             SetStatus(e.Message); RequestReadiness();
+         }
+     }
+@@ -355,7 +381,7 @@
+     {
+         if (IsDisposed || setup != job) return;
+         setup = null; job.Dispose(); ++SetupCompletions;
+-        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = FolderButton.Enabled = true;
++        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = true;
+         UpdateFolderButton();
+         if (code == 0)
+         {
+@@ -470,9 +496,9 @@
+         try
+         {
+             if (warming) BeginWarmProgress();
+-            Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile);
++            Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile, KeepWarmCache.Checked);
+             command = started;
+-            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = FolderButton.Enabled = false;
++            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = false;
+             SetStatus(warming ? "Reading the recorded shader cache..." : "Starting EXO Renderer...");
+             command.Exited += delegate
+             {
+@@ -509,7 +535,7 @@
+     private void Finished()
+     {
+         if (command != null) { command.Dispose(); command = null; }
+-        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = FolderButton.Enabled = true;
++        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = true;
+         EndWarmProgress();
+     }
+     protected override void Dispose(bool disposing)
+@@ -689,7 +715,7 @@
+                 var data = new JavaScriptSerializer { MaxJsonLength = 524288 }.DeserializeObject(text) as Dictionary<string, object>;
+                 if (data == null) throw new InvalidDataException("Invalid manifest.");
+                 var inventory = new List<string>();
+-                foreach (string name in new[] { "components", "redistributables" })
++                foreach (string name in new[] { "components", "redistributables", "launcherFiles" })
+                 {
+                     object value;
+                     if (!data.TryGetValue(name, out value) || !(value is object[])) throw new InvalidDataException("Missing inventory.");
+@@ -942,6 +968,7 @@
+             w.Show();
+             Application.DoEvents();
+             w.Movies.Checked = args[2] == "1";
++            w.KeepWarmCache.Checked = args[2] == "1";
+             if (args[1] == "play") w.PlayButton.PerformClick();
+             else if (args[1] == "warm") w.WarmButton.PerformClick(); else return 3;
+             Require(!w.PlayButton.Enabled && !w.WarmButton.Enabled, "buttons did not dispatch");
+@@ -959,6 +986,7 @@
+         info.CreateNoWindow = true;
+         info.EnvironmentVariables["EXO_SKIP_PRERECORDED"] = "inherited";
+         info.EnvironmentVariables["EXO_CONFIG"] = "fixture-profile";
++        info.EnvironmentVariables["EXO_KEEP_WARM_CACHE"] = "inherited";
+         using (var p = Process.Start(info))
+         {
+             Require(p.WaitForExit(12000) && p.ExitCode == 0, "fixture GUI failed: "+name);
+@@ -967,7 +995,7 @@
+         WaitFile(started);
+         var words=File.ReadAllLines(started);
+         string value=name=="warm" ? "inherited" : (skip ? "1" : "0");
+-        Require(words.Length==3 && words[0]==name && words[1]==value && words[2]=="fixture-profile","child environment");
++        Require(words.Length==4 && words[0]==name && words[1]==value && words[2]=="fixture-profile" && words[3]==(skip ? "1" : "0"),"child environment and explicit warm-cache preference");
+         Require(File.ReadAllText(Path.Combine(folder,"qa.cwd")).Trim().Equals(folder,StringComparison.OrdinalIgnoreCase),"child working directory");
+         Require(!File.Exists(Path.Combine(folder,"qa.finished")),"child unexpectedly ended");
+         File.WriteAllText(Path.Combine(folder,"qa.release"),"1");
+@@ -1016,7 +1044,7 @@
+     {
+         string script = Path.Combine(ExoLauncher.PackageRoot(ExoLauncher.Root), "Tools", "Setup-EXO.ps1");
+         if (!File.Exists(script)) script = Path.Combine(ExoLauncher.Root, "Setup-EXO.ps1");
+-        Require(File.Exists(script), "Readiness QA needs the unchanged package Setup-EXO.ps1 under Tools or beside the check executable.");
++        Require(File.Exists(script), "Readiness QA needs the matching package Setup-EXO.ps1 under Tools or beside the check executable.");
+         string package = Path.Combine(privateRoot, "Readiness package (QA)");
+         string game = Path.Combine(privateRoot, "Selected GTAVI & spaces");
+         string gameExe = Path.Combine(game, "game_scarlett_master.exe");
+@@ -1029,8 +1057,10 @@
+         var renderer = Part(package, "EXO-Runtime/EXO-Renderer.exe"); renderer["edition"] = "stable";
+         var coordinator = Part(package, "EXO-Runtime/EXO Warm Coordinator.exe");
+         var runtime = Part(package, "EXO-Runtime/fixture-runtime.dll");
++        var cacheHelper = Part(package, "EXO-Launcher/Compatibility/Persistent-WarmCache.ps1");
+         var manifest = new Dictionary<string, object> { { "schema", 3 }, { "components", new object[] { renderer } },
+             { "coordinator", coordinator }, { "redistributables", new object[] { runtime } },
++            { "launcherFiles", new object[] { cacheHelper } },
+             { "decoder", new Dictionary<string, object> { { "mode", "builtin" } } } };
+         string manifestFile = Path.Combine(package, "Components", "manifest.json");
+         File.WriteAllText(manifestFile, new JavaScriptSerializer().Serialize(manifest));
+@@ -1060,7 +1090,7 @@
+             Require(win.FluxerButton.Text == "Join us on Fluxer" && win.FluxerButton.Bottom < win.ClientSize.Height,
+                 "Fluxer label or bounds differ.");
+             Capture(win, Path.Combine(results, "launcher-after-validation.png"));
+-            checks.Add("The unchanged real Setup-EXO.ps1 -CheckReady rejects a bad stamp and accepts the complete builtin-decoder fixture");
++            checks.Add("The packaged real Setup-EXO.ps1 -CheckReady rejects a bad stamp and accepts the complete builtin-decoder fixture");
+ 
+             int executions = win.ReadinessExecutions;
+             var quiet = Stopwatch.StartNew();
+@@ -1099,6 +1129,22 @@
+             win.RequestReadiness();
+             PumpUntil(delegate { return win.FluxerButton.Visible; }, "Restored component did not revalidate.");
+             checks.Add("Required component removal hides Fluxer and restoration requires a fresh real setup check");
++            string helperPath = Path.Combine(package, "EXO-Launcher", "Compatibility", "Persistent-WarmCache.ps1");
++            string oldStamp = File.ReadAllText(stamp), oldSelection = File.ReadAllText(selection);
++            File.Delete(helperPath);
++            completed = win.ReadinessCompletions; win.RequestReadiness();
++            PumpUntil(delegate { return win.ReadinessCompletions > completed; }, "Missing warm-cache support did not complete a readiness rejection.");
++            Require(!win.FluxerButton.Visible, "Missing required warm-cache support was considered ready.");
++            int setupCount = win.SetupCompletions;
++            win.FolderPickerForCheck = delegate(string previous) { return game; };
++            win.ChooseGameFolder();
++            PumpUntil(delegate { return !win.SetupBusy && win.SetupCompletions > setupCount; }, "Normal Setup did not reject missing warm-cache support.");
++            Require(win.StatusText.Contains("Persistent-WarmCache.ps1") && File.ReadAllText(stamp) == oldStamp &&
++                File.ReadAllText(selection) == oldSelection, "Missing helper did not preserve the prior setup or identify its dependency.");
++            Part(package, "EXO-Launcher/Compatibility/Persistent-WarmCache.ps1");
++            win.RequestReadiness();
++            PumpUntil(delegate { return win.FluxerButton.Visible; }, "Restored warm-cache helper did not revalidate.");
++            checks.Add("Required warm-cache helper is tracked: removal fails real readiness and normal Setup, preserves selection/stamp, and restoration revalidates");
+         }
+         string nested = Path.Combine(package, "EXO-Launcher");
+         Require(ExoLauncher.PackageRoot(nested).Equals(package, StringComparison.OrdinalIgnoreCase), "Nested launcher root resolution failed.");
+@@ -1234,7 +1280,7 @@
+         Trace("WATCHER contention regression beginning");
+         folder = Path.Combine(folder, "Watcher lock fixture");
+         Directory.CreateDirectory(Path.Combine(folder, "Components"));
+-        File.WriteAllText(Path.Combine(folder, "Components", "manifest.json"), "{\"schema\":3,\"components\":[],\"redistributables\":[]}");
++        File.WriteAllText(Path.Combine(folder, "Components", "manifest.json"), "{\"schema\":3,\"components\":[],\"redistributables\":[],\"launcherFiles\":[]}");
+         using (var settled = new ManualResetEvent(false))
+         using (var requestFinished = new ManualResetEvent(false))
+         using (var readiness = new SetupReadiness(folder, delegate(int token, string key, bool ready, bool complete)
+@@ -1315,7 +1361,7 @@
+             ExerciseWatcherClose(folder, checks);
+             foreach (string name in new[]{"play","warm"})
+                 File.WriteAllLines(Path.Combine(folder,name=="play"?ExoLauncher.Play:ExoLauncher.Warm),new[]{
+-                    "@echo off","cd > qa.cwd",">qa.staging echo "+name,">>qa.staging echo %EXO_SKIP_PRERECORDED%",">>qa.staging echo %EXO_CONFIG%","move /y qa.staging qa.started >nul","\".\\EXO Launcher.exe\" --qa-finish","exit /b %errorlevel%"
++                    "@echo off","cd > qa.cwd",">qa.staging echo "+name,">>qa.staging echo %EXO_SKIP_PRERECORDED%",">>qa.staging echo %EXO_CONFIG%",">>qa.staging echo %EXO_KEEP_WARM_CACHE%","move /y qa.staging qa.started >nul","\".\\EXO Launcher.exe\" --qa-finish","exit /b %errorlevel%"
+                 });
+             string prefs=Path.Combine(folder,"pref.txt");
+             Require(ExoLauncher.ReadMovies(prefs),"default movie setting");
+@@ -1327,6 +1373,14 @@
+             ExoLauncher.SaveMovies(prefs, true);
+             Require(ExoLauncher.ReadMovies(prefs) && File.ReadAllText(oldPrefs) == "0", "current preference has priority");
+             checks.Add("the earlier movie preference is migrated once and the current setting takes precedence");
++            string cachePrefs=ExoLauncher.WarmCachePreference(prefs);
++            Require(!ExoLauncher.ReadKeepWarmCache(cachePrefs),"warm cache must be opt in");
++            ExoLauncher.SaveMovies(cachePrefs,true);
++            Require(ExoLauncher.ReadKeepWarmCache(cachePrefs),"warm cache persistence");
++            File.WriteAllText(cachePrefs,"corrupt");
++            Require(!ExoLauncher.ReadKeepWarmCache(cachePrefs),"corrupt warm preference must not enable reuse");
++            ExoLauncher.SaveMovies(cachePrefs,false);
++            checks.Add("warm-cache reuse is opt in, persists both states, and fails closed on an invalid preference");
+             using (var win=new LauncherWindow(folder,prefs,true))
+             {
+                 win.StartPosition=FormStartPosition.Manual;
+@@ -1335,7 +1389,7 @@
+                 win.Opacity=0;
+                 win.Show();
+                 Application.DoEvents();
+-                Require(win.PlayButton.Right<win.WarmButton.Left && win.WarmButton.Right<=win.ClientSize.Width && win.Movies.Bottom<=win.ClientSize.Height,"control bounds");
++                Require(win.PlayButton.Right<win.WarmButton.Left && win.WarmButton.Right<=win.ClientSize.Width && win.Movies.Bottom<win.KeepWarmCache.Top && win.KeepWarmCache.Bottom<win.FolderButton.Top && win.FolderButton.Bottom<win.ClientSize.Height,"control bounds");
+                 using (var bmp=new Bitmap(win.Width,win.Height))
+                 {
+                     win.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));
+--- /dev/null
++++ b/package/EXO-Launcher/Compatibility/Persistent-WarmCache.ps1
+@@ -0,0 +1,228 @@
++# Optional reuse of a completed warm pass. This is never a claim that the
++# driver retains its private cache forever. The renderer still validates its
++# application pipeline library and each pipeline description when loading.
++# Functions only: dot-sourcing this file does not launch or warm anything.
++
++function Get-EXOKeepWarmCache {
++    $value = [Environment]::GetEnvironmentVariable('EXO_KEEP_WARM_CACHE','Process')
++    if ($null -ne $value) { return $value -ceq '1' }
++    try {
++        $file = Join-Path $env:LOCALAPPDATA 'EXO Launcher\keep-warm-cache.txt'
++        return [IO.File]::Exists($file) -and ([IO.FileInfo]::new($file)).Length -le 16 -and
++            [IO.File]::ReadAllText($file).Trim() -ceq '1'
++    } catch { return $false }
++}
++
++function Get-EXOWarmHash([byte[]]$Bytes) {
++    $hash = [Security.Cryptography.SHA256]::Create()
++    try { return [BitConverter]::ToString($hash.ComputeHash($Bytes)).Replace('-','').ToLowerInvariant() }
++    finally { $hash.Dispose() }
++}
++
++function Get-EXOWarmFile([string]$Path, [bool]$Required, [bool]$SetOfLines = $false) {
++    $file = [IO.FileInfo]::new([IO.Path]::GetFullPath($Path))
++    if (!$file.Exists) {
++        if ($Required) { throw 'A retained cache file is missing.' }
++        return [pscustomobject]@{path=$file.FullName;present=$false;bytes=0L;sha256='';ticks=0L}
++    }
++    if (($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'A retained cache file is redirected.' }
++    if ($Required -and $file.Length -eq 0) { throw 'A retained cache file is empty.' }
++    $length=$file.Length; $ticks=$file.LastWriteTimeUtc.Ticks
++    # Read sharing prevents an in-place writer or replacement during this hash.
++    $stream=[IO.File]::Open($file.FullName,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
++    try {
++        if ($SetOfLines) {
++            if ($length -gt 16777216) { throw 'The retained pipeline list exceeds its bounded reader.' }
++            $reader=[IO.StreamReader]::new($stream,[Text.UTF8Encoding]::new($false,$true),$false,4096,$true)
++            try {
++                $lines=[Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
++                # Match Rust str::lines: LF or CRLF terminates a line, but a
++                # standalone CR and UTF-8 BOM remain content. .NET ReadLine
++                # would silently normalize invalid keys into valid ones.
++                $parts=$reader.ReadToEnd().Split([char]10)
++                for ($i=0;$i -lt $parts.Length;$i++) {
++                    $line=$parts[$i]
++                    if ($i -lt $parts.Length-1 -and $line.EndsWith("`r")) { $line=$line.Substring(0,$line.Length-1) }
++                    if ($line.Length -gt 0) { [void]$lines.Add($line) }
++                }
++                $bytes=[Text.Encoding]::UTF8.GetBytes([string]::Join("`n",[string[]]$lines))
++                $digest=Get-EXOWarmHash $bytes
++                $contentLength=$bytes.Length
++            } finally { $reader.Dispose() }
++        } else {
++            $hash=[Security.Cryptography.SHA256]::Create()
++            try { $digest=[BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
++            finally { $hash.Dispose() }
++            $contentLength=$length
++        }
++    } finally { $stream.Dispose() }
++    $file.Refresh()
++    if (!$file.Exists -or $file.Length -ne $length -or $file.LastWriteTimeUtc.Ticks -ne $ticks) {
++        throw 'The retained cache changed while it was checked.'
++    }
++    return [pscustomobject]@{path=$file.FullName;present=$true;bytes=[long]$contentLength;sha256=$digest;ticks=$ticks;diskBytes=$length}
++}
++
++function Get-EXOWarmIdentity([string]$ColdIdentity, [string]$Renderer, [string]$Worker, [string]$Compatibility) {
++    if ($ColdIdentity -cnotmatch '^[0-9a-f]{64}$') { throw 'The installed shader check did not provide a compatible identity.' }
++    $rows=[Collections.Generic.List[string]]::new()
++    $rows.Add('EXO persistent warm receipt 1')
++    $rows.Add('cold='+$ColdIdentity)
++    $rows.Add('windows='+[Environment]::OSVersion.Version.ToString())
++    foreach ($pair in @(@('renderer',$Renderer),@('worker',$Worker))) {
++        $file=Get-EXOWarmFile $pair[1] $true
++        $rows.Add($pair[0]+'='+$file.path.ToUpperInvariant()+'|'+$file.sha256)
++    }
++    foreach ($name in @('Persistent-WarmCache.ps1','Run-Warm.ps1','Play-Profile.cmd','Prepare-ColdShaders.ps1','Existing-Profile.cmd')) {
++        $file=Get-EXOWarmFile (Join-Path $Compatibility $name) $true
++        $rows.Add('script='+$name+'|'+$file.sha256)
++    }
++    $runtimeFiles=@((Join-Path ([IO.Path]::GetDirectoryName($Renderer)) 'D3D12\D3D12Core.dll'),
++        (Join-Path ([Environment]::SystemDirectory) 'd3d12.dll'),(Join-Path ([Environment]::SystemDirectory) 'dxgi.dll'))
++    if ($env:VICTORY_DXC) {
++        $runtimeFiles+=if ([IO.Directory]::Exists($env:VICTORY_DXC)) { Join-Path $env:VICTORY_DXC 'dxcompiler.dll' } else { $env:VICTORY_DXC }
++    }
++    if ($env:VICTORY_DXIL) { $runtimeFiles+=$env:VICTORY_DXIL }
++    foreach ($runtimeFile in $runtimeFiles) {
++        $file=Get-EXOWarmFile $runtimeFile $false
++        $rows.Add('runtime='+$file.path.ToUpperInvariant()+'|'+$file.present+'|'+$file.sha256)
++    }
++    # A per-launch profile has a new filename; bind its bytes instead. All
++    # incoming renderer switches remain covered, including unknown overrides.
++    $excluded=@('VICTORY_MENU_FILE','VICTORY_LOG_FILE','VICTORY_DIAG_LOG_PATH')
++    $environment=[Environment]::GetEnvironmentVariables('Process')
++    $switches=[Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
++    foreach ($entry in $environment.GetEnumerator()) {
++        $name=([string]$entry.Key).ToUpperInvariant()
++        if ($name -cmatch '^VICTORY_' -and $name -cnotin $excluded) { $switches[$name]=[string]$entry.Value }
++    }
++    foreach ($entry in $switches.GetEnumerator()) { $rows.Add($entry.Key+'='+$entry.Value) }
++    foreach ($pair in @(@('profile',$env:VICTORY_MENU_FILE),@('hints',$env:VICTORY_PIPELINE_HINTS_FILE),@('config',$env:VICTORY_CONFIG))) {
++        if ($pair[1]) {
++            $file=Get-EXOWarmFile $pair[1] $true
++            $rows.Add($pair[0]+'='+$file.sha256)
++        } else { $rows.Add($pair[0]+'=unset') }
++    }
++    # The native commands can read their default configuration in the working
++    # directory or game directory. A missing optional file is part of identity.
++    foreach ($directory in @([Environment]::CurrentDirectory,$env:VICTORY_GAME_DIR)) {
++        if ($directory) {
++            $file=Get-EXOWarmFile (Join-Path $directory 'victory.toml') $false
++            $rows.Add('default-config='+$file.path.ToUpperInvariant()+'|'+$file.present+'|'+$file.sha256)
++        }
++    }
++    return Get-EXOWarmHash ([Text.Encoding]::UTF8.GetBytes([string]::Join("`n",$rows)))
++}
++
++function Get-EXOWarmArtifacts([string]$Cache) {
++    $pipelines=Join-Path $Cache 'pipelines'
++    $library=if ($env:VICTORY_LIBRARY_DIR) { [IO.Path]::GetFullPath($env:VICTORY_LIBRARY_DIR) } else { $pipelines }
++    if ([IO.File]::Exists((Join-Path $library 'host-pipelines.next'))) { throw 'A newer pipeline cache is waiting to be installed by the renderer.' }
++    $spec=@(
++        @('library',(Join-Path $library 'host-pipelines.bin'),$true,$false),
++        @('recipes',(Join-Path $pipelines 'known-pipelines.bin'),$true,$false),
++        @('shaders',(Join-Path $pipelines 'known-shaders.bin'),$true,$false),
++        @('used',(Join-Path $pipelines 'early-pipelines.txt'),$true,$true),
++        @('done',(Join-Path $pipelines 'warm-done.txt'),$true,$true),
++        @('samplers',(Join-Path $pipelines 'static-samplers.txt'),$false,$false),
++        @('quarantine',(Join-Path $pipelines 'warm-bad.txt'),$false,$true)
++    )
++    $observed=[Collections.Generic.List[object]]::new()
++    $result=[Collections.Generic.List[object]]::new()
++    foreach ($row in $spec) {
++        $file=Get-EXOWarmFile $row[1] $row[2] $row[3]
++        $observed.Add($file)
++        $result.Add([pscustomobject]@{name=$row[0];present=$file.present;bytes=$file.bytes;sha256=$file.sha256})
++    }
++    foreach ($file in $observed) {
++        $now=[IO.FileInfo]::new($file.path)
++        if ($now.Exists -ne $file.present -or ($now.Exists -and
++            ($now.Length -ne $file.diskBytes -or $now.LastWriteTimeUtc.Ticks -ne $file.ticks))) {
++            throw 'The retained cache changed during validation.'
++        }
++    }
++    return ,$result.ToArray()
++}
++
++function Get-EXOWarmReceiptPath([string]$Cache,[string]$Identity) {
++    if ($Identity -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid retained warm identity.' }
++    return Join-Path (Join-Path $Cache 'exo-prewarm') ('warm-'+$Identity+'.json')
++}
++
++function Get-EXOWarmSelection([string]$Cache) {
++    $artifacts=[Collections.Generic.List[object]]::new()
++    foreach ($item in @(@('recipes','known-pipelines.bin',$false),@('shaders','known-shaders.bin',$false),@('used','early-pipelines.txt',$true),@('samplers','static-samplers.txt',$false))) {
++        $file=Get-EXOWarmFile (Join-Path (Join-Path $Cache 'pipelines') $item[1]) $false $item[2]
++        $artifacts.Add([pscustomobject]@{name=$item[0];present=$file.present;bytes=$file.bytes;sha256=$file.sha256})
++    }
++    return Get-EXOWarmSelectionHash $artifacts.ToArray()
++}
++
++function Get-EXOWarmSelectionHash($Artifacts) {
++    $rows=[Collections.Generic.List[string]]::new()
++    foreach ($name in @('recipes','shaders','used','samplers')) {
++        $matching=@($Artifacts | Where-Object { $_.name -ceq $name })
++        if ($matching.Count -ne 1) { throw 'The retained warm input inventory is incomplete.' }
++        $file=$matching[0]
++        $rows.Add($name+'|'+$file.present+'|'+$file.bytes+'|'+$file.sha256)
++    }
++    return Get-EXOWarmHash ([Text.Encoding]::UTF8.GetBytes([string]::Join("`n",$rows)))
++}
++
++function Test-EXOWarmCoverage($Coverage) {
++    if ($null -eq $Coverage) { return $false }
++    foreach ($name in @('matched','missing','previous','quarantined','planned','deferred','attempted','built','declined','failed')) {
++        $value=$Coverage.$name
++        if ($null -eq $value -or $value -is [bool] -or $value -is [string] -or $value -lt 0 -or $value -ne [long]$value) { return $false }
++    }
++    return $Coverage.failed -eq 0 -and $Coverage.deferred -eq 0 -and
++        $Coverage.matched -eq ($Coverage.previous+$Coverage.quarantined+$Coverage.planned) -and
++        $Coverage.attempted -eq $Coverage.planned -and
++        $Coverage.attempted -eq ($Coverage.built+$Coverage.declined) -and
++        ($Coverage.previous+$Coverage.built) -gt 0
++}
++
++function Test-EXOWarmReceipt([string]$Cache,[string]$Identity) {
++    try {
++        $path=Get-EXOWarmReceiptPath $Cache $Identity
++        $file=[IO.FileInfo]::new($path)
++        if (!$file.Exists -or $file.Length -gt 65536 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
++        $receipt=[IO.File]::ReadAllText($path) | ConvertFrom-Json
++        if ($receipt.schema -ne 1 -or $receipt.identity -cne $Identity -or $receipt.complete -isnot [bool] -or $receipt.complete -ne $true -or
++            $receipt.scope -cne 'verified-available-recipes' -or
++            $receipt.artifacts.Count -ne 7 -or !(Test-EXOWarmCoverage $receipt.coverage)) { return $false }
++        $actual=Get-EXOWarmArtifacts $Cache
++        for ($i=0;$i -lt $actual.Length;$i++) {
++            $a=$actual[$i]; $b=$receipt.artifacts[$i]
++            if ($a.name -cne $b.name -or $a.present -ne $b.present -or $a.bytes -ne $b.bytes -or $a.sha256 -cne $b.sha256) { return $false }
++        }
++        return $true
++    } catch { return $false }
++}
++
++function Save-EXOWarmReceipt([string]$Cache,[string]$Identity,$Coverage,[string]$ExpectedSelection) {
++    if (!(Test-EXOWarmCoverage $Coverage)) { throw 'The available pipeline pass was not completely verified.' }
++    if ($ExpectedSelection -cnotmatch '^[0-9a-f]{64}$') { throw 'The worker has no verified input snapshot.' }
++    $path=Get-EXOWarmReceiptPath $Cache $Identity
++    $artifacts=Get-EXOWarmArtifacts $Cache
++    # Associate coverage with the exact artifact snapshot being saved. Checking
++    # only before this hashing could seal inputs appended after that check.
++    if ($ExpectedSelection -cne (Get-EXOWarmSelectionHash $artifacts)) {
++        throw 'Warm inputs changed while the worker was running.'
++    }
++    # Missing recipe keys cannot be repaired by repeating an unchanged worker.
++    # Preserve the gap; any change to the full book or used list invalidates it.
++    $counts=[ordered]@{}
++    foreach ($name in @('matched','missing','previous','quarantined','planned','deferred','attempted','built','declined','failed')) {
++        $counts[$name]=[long]$Coverage.$name
++    }
++    $value=[ordered]@{schema=1;identity=$Identity;complete=$true;scope='verified-available-recipes';coverage=$counts;
++        created_utc=[DateTime]::UtcNow.ToString('o');artifacts=$artifacts}
++    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
++    $temporary=$path+'.'+[guid]::NewGuid().ToString('N')+'.part'
++    try {
++        [IO.File]::WriteAllText($temporary,($value | ConvertTo-Json -Depth 5 -Compress),[Text.UTF8Encoding]::new($false))
++        if ([IO.File]::Exists($path)) { [IO.File]::Replace($temporary,$path,[System.Management.Automation.Language.NullString]::Value) }
++        else { [IO.File]::Move($temporary,$path) }
++    } finally { if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) } }
++}
+--- a/package/EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1
++++ b/package/EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1
+@@ -4,6 +4,7 @@
+ 
+ $ErrorActionPreference = 'Stop'
+ $utf8 = [Text.UTF8Encoding]::new($false)
++$driverVersionSeen = $false
+ $shaderKeys = @(
+     'ADAPTER','WAVE_WIDE','WATER_VOLUME_PORTALS','WAVE_DEEP_SKIPS','WAVE_OWN_BITS','WAVE_LOCAL',
+     'LDS_WRITE_ONLY_OK','LDS_LAST_RESORT','WAVE_WIDE_FALLBACK','WAVE_WIDE_FALLBACK_SKIP',
+@@ -81,7 +82,7 @@
+                 if (!$key) { continue }
+                 try {
+                     $version = $key.GetValue('DriverVersion')
+-                    if ($null -ne $version) { $values += [string]::Join('|',@($key.GetValue('Description'),$key.GetValue('VendorId'),$key.GetValue('DeviceId'),$version,$key.GetValue('UMDVersion'))) }
++                    if ($null -ne $version) { $script:driverVersionSeen = $true; $values += [string]::Join('|',@($key.GetValue('Description'),$key.GetValue('VendorId'),$key.GetValue('DeviceId'),$version,$key.GetValue('UMDVersion'))) }
+                 } finally { $key.Dispose() }
+             }
+         } finally { $dx.Dispose() }
+@@ -207,6 +208,8 @@
+     $index=[IO.Path]::Combine($meta,$fingerprint+'.list')
+     $shaderDir=[IO.Path]::Combine($cache,'shaders')
+     $prior = if ($driver) { Recorded-Cache $shaderDir $manifest $index } else { 0 }
++    # The launcher may reuse only a receipt tied to actual driver-version evidence.
++    if ($driverVersionSeen) { [Console]::WriteLine("EXO shader cache identity: $fingerprint.") }
+     if ($prior -gt 0) { [Console]::WriteLine("EXO shader cache ready: $prior shader entries."); exit 0 }
+     [Console]::WriteLine('Preparing shaders from the installed game. Cached translations will be reused.')
+     $total=0L; $built=0L; $hits=0L; $unsupported=0L
+--- a/package/EXO-Launcher/Compatibility/Run-Warm.ps1
++++ b/package/EXO-Launcher/Compatibility/Run-Warm.ps1
+@@ -6,6 +6,11 @@
+ $utf8 = [Text.UTF8Encoding]::new($false)
+ $statusFile = $env:EXO_WARM_PROGRESS_FILE
+ $writer = $null
++. (Join-Path $PSScriptRoot 'Persistent-WarmCache.ps1')
++$keepWarmCache = Get-EXOKeepWarmCache
++$warmIdentity = $null
++$warmSelection = $null
++$warmHints = $env:VICTORY_PIPELINE_HINTS_FILE
+ 
+ function Show-State([string]$state, [string]$message) {
+     [Console]::WriteLine($message)
+@@ -24,7 +29,7 @@
+ function Invoke-Stage([ValidateSet('recorded','preview','cold')][string]$mode) {
+     $arguments = @{ recorded='--warm-recorded'; preview='--exo-warm-preview'; cold='--exo-prepare-cold' }
+     $stage = @{
+-        verified=$false; selected=$false; progress=$false; invalid=$false; nativeError=''
++        identity=''; verified=$false; selected=$false; progress=$false; invalid=$false; nativeError=''
+         matched=0L; missing=0L; previous=0L; quarantined=0L; planned=-1L; deferred=0L
+         attempted=0L; built=0L; declined=0L; failed=0L; status=''; exitCode=1
+     }
+@@ -43,7 +48,9 @@
+         while ($null -ne ($line = $process.StandardOutput.ReadLine())) {
+             if ($writer) { $writer.WriteLine($line) }
+             if ($mode -eq 'cold') {
+-                if ($line -match '^EXO shader cache ready: ([1-9][0-9]*) shader entries\.$') {
++                if ($line -match '^EXO shader cache identity: ([0-9a-f]{64})\.$') {
++                    $stage.identity=$Matches[1]
++                } elseif ($line -match '^EXO shader cache ready: ([1-9][0-9]*) shader entries\.$') {
+                     $stage.verified = $true
+                     Show-State 'active' ("Translated shaders ready. {0:N0} verified cache entries." -f [long]$Matches[1])
+                 } elseif ($line -match '\[1/3 SHADERS\].*?([0-9.]+)%' -and $display.Elapsed.TotalSeconds -ge 1) {
+@@ -194,6 +201,21 @@
+             Show-State 'error' ("Installed shader preparation did not finish (code $code). Check $transcript.")
+             exit $code
+         }
++        if ($keepWarmCache -and !$preview) {
++            try {
++                $warmIdentity = Get-EXOWarmIdentity $cold.identity $renderer $selectedWorker $PSScriptRoot
++            }
++            catch { Show-State 'active' 'Checking the warm cache before it can be reused.' }
++            if ($BeforePlay -and $warmIdentity -and (Test-EXOWarmReceipt $cache $warmIdentity)) {
++                Show-State 'complete' 'Warm cache verified. Starting without another warmup.'
++                $code = 0
++                exit 0
++            }
++            if ($warmIdentity) {
++                try { $warmSelection = Get-EXOWarmSelection $cache }
++                catch { $warmSelection = $null }
++            }
++        }
+     }
+     Show-State 'active' 'Checking pipelines for the selected renderer and graphics profile...'
+     $mode = if ($preview) { 'preview' } else { 'recorded' }
+@@ -216,6 +238,25 @@
+         $code = 0
+         Show-State 'complete' 'Installed shaders are ready. New pipeline combinations will be recorded during gameplay.'
+     }
++    if (!$checking -and $keepWarmCache -and $warmIdentity -and $code -eq 0 -and !$result.cold -and
++        $stage.verified -and (Test-EXOWarmCoverage $stage)) {
++        try {
++            # Only a verified complete pass can establish reuse. A corrupt,
++            # missing, changed or partially written artifact never grants a hit.
++            # The worker snapshots its recipe inputs; a simultaneous game can
++            # append new ones without this launcher's warm mutex. Never label
++            # those new inputs as covered by an earlier selection.
++            $env:VICTORY_PIPELINE_HINTS_FILE = $warmHints
++            if (!$warmSelection -or $warmIdentity -cne (Get-EXOWarmIdentity $cold.identity $renderer $selectedWorker $PSScriptRoot)) {
++                throw 'Warm inputs changed while the worker was running.'
++            }
++            Save-EXOWarmReceipt $cache $warmIdentity $stage $warmSelection
++            Show-State 'complete' ($result.message + ' Saved for later launches.')
++        } catch {
++            # Cache retention is optional; a completed ordinary warm remains valid.
++            Show-State 'complete' ($result.message + ' The cache will be checked again next time.')
++        }
++    }
+     if ($BeforePlay -and $code -ne 0) { Show-State 'error' "Play is paused. Check the shader warm log at $transcript and relaunch after correcting the error." }
+ } catch {
+     Show-State 'error' ('Shader warmup could not finish. ' + $_.Exception.Message)
+--- a/package/Tools/Setup-EXO.ps1
++++ b/package/Tools/Setup-EXO.ps1
+@@ -143,7 +143,9 @@
+         throw 'This EXO component manifest is incomplete.'
+     }
+     if (@($manifest.redistributables).Count -lt 1 -or -not $manifest.redistributables[0].file) { throw 'This EXO package is missing its offline runtime inventory.' }
+-    $parts = @($manifest.components) + @($manifest.coordinator) + @($manifest.redistributables)
++    $cacheSupport = @($manifest.launcherFiles | Where-Object { $_.file -ceq 'EXO-Launcher/Compatibility/Persistent-WarmCache.ps1' })
++    if ($cacheSupport.Count -ne 1) { throw 'This EXO package is missing its warm-cache support inventory. Extract the entire matching Windows ZIP.' }
++    $parts = @($manifest.components) + @($manifest.coordinator) + @($manifest.redistributables) + @($manifest.launcherFiles)
+     if ($manifest.optionalCoordinator) { $parts += $manifest.optionalCoordinator }
+     foreach ($part in $parts) {
+         if ($part.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or [long]$part.bytes -lt 1) { throw "Invalid EXO integrity record for $($part.file)." }

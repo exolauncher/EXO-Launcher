@@ -1,0 +1,84 @@
+{
+  "schema": 2,
+  "version": "2026.12.04.4",
+  "scope": "Focused native build, entry routing and Setup verification; sanitized source export summary",
+  "current_native_validation": {
+    "passed": true,
+    "guarded_operations": 8,
+    "compilations_including_marker_fixture": 3,
+    "release_build_exits": {
+      "gui": 0,
+      "exo_entry": 0
+    },
+    "renderer_and_entry_version_output_and_exit_match": true,
+    "no_argument_entry_route_passed": true,
+    "no_argument_route_fixture": "Owned marker executable at the GUI target path; the real GUI was not opened",
+    "normal_setup_passed": true,
+    "check_ready_passed": true,
+    "system_pressure_abort": false,
+    "all_owned_jobs_drained": true,
+    "full_gui_suite_rerun": false,
+    "full_package_suite_rerun": false,
+    "real_game_launched": false,
+    "gpu_shader_warmup_run": false,
+    "fps_or_vram_measured": false
+  },
+  "products_built_not_included": {
+    "EXO Launcher.exe": {
+      "bytes": 68608,
+      "sha256": "fd52daf3f337c8ecf4db138e7665b9d542d794ca32abbed49806285adc0e7402"
+    },
+    "EXO.exe": {
+      "bytes": 6144,
+      "sha256": "4fc367b0f909a4cce9f0931af49a3002b218d22d75b3e6526e7de60787a20fed"
+    }
+  },
+  "setup_source_sha256": "997e0676c4a1fd33766010a4c663f7b79effdabad2a67f5a612895970c7ff2f6",
+  "unchanged_component_manifest_sha256": "f1238d30b9503151d8dc7636717f5e0bc9673f07a11653839d7de8d2dbc0c88c",
+  "historical_validation": {
+    "version": "2026.12.04.3",
+    "gui_checks": 22,
+    "native_package_checks": 11,
+    "profile_capture_passed": true,
+    "gui_receipt_sha256": "aebf89316dbb5cc71dc4b5813890abb007469429af6352318d3264beadce43e1",
+    "gui_qa_exit": 0,
+    "old_lock_negative_control_expected_failure_observed": true,
+    "old_lock_negative_control_exit": 1,
+    "counts_are_not_current_reruns": true
+  },
+  "source": [
+    {
+      "path": "gui/ExoEntryPoint.cs",
+      "bytes": 3041,
+      "sha256": "f3db670b51a8df1ba97bab7390f42ae9d876ba03601740e10f4a2ef9ffd92f76"
+    },
+    {
+      "path": "gui/ExoLauncher.cs",
+      "bytes": 77934,
+      "sha256": "7c61c148f83b6216638b10723e8adcded05e509a7e9cf2ed49698307d212e5c5"
+    },
+    {
+      "path": "gui/build-entry.cmd",
+      "bytes": 359,
+      "sha256": "fb34fb4dc66f845875478de01b6e50942c485a1dd1e89138fdd229c00188c42e"
+    },
+    {
+      "path": "gui/build.cmd",
+      "bytes": 478,
+      "sha256": "273fd4226280d824fffd452b71857750d1977cca63cc5a8a9cf3a993bb14350c"
+    },
+    {
+      "path": "gui/exo.manifest",
+      "bytes": 590,
+      "sha256": "dec39a7fb00ecb7450e824029a95d33d0c27ca6520788d6137c2360184f6872a"
+    }
+  ],
+  "claims_excluded": [
+    "gameplay qualification",
+    "achieved 60 FPS",
+    "8 GB VRAM ceiling",
+    "complete shader coverage",
+    "new renderer build",
+    "fresh-machine runtime qualification"
+  ]
+}

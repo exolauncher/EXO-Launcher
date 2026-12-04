@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "repository": "exolauncher/EXO-Launcher",
+  "tag": "1.0.2",
+  "internal_build": "2026.12.04.5",
+  "accepted_private_inputs": {
+    "full": {
+      "name": "EXO-Launcher-Windows-x64-v2026.12.04.5.zip",
+      "sha256": "344c5d2cc79addfab239d2232842c5e5f363693929c534d484129b9742b6db49"
+    },
+    "source": {
+      "name": "EXO-Launcher-Source-v2026.12.04.5.zip",
+      "sha256": "4f753a841066c0212ea5521510d2747a23059d4d4740e331f994760eac3bee84"
+    },
+    "update": {
+      "name": "EXO-Launcher-Update-v2026.12.04.4-to-v2026.12.04.5.zip",
+      "sha256": "2266ed5d03d1bdca2e837f74bfb703945737873aefeb08203a129863bc35e1b2"
+    }
+  },
+  "native_package_acceptance_sha256": "b47f05bc9c229b381904521586d328385032729bec2c31f80a64f4310f691281",
+  "gui_sha256": "2b4c7b377d8ced85a116d4ec31741ad1cc0c16c236ca66c6fee0c443e1121f2c",
+  "source_manifest_sha256": "6914b8a42c4a33c4f21f883e998f24780ac2c24a74d09723359e6dfbbf1ae8ca",
+  "full_manifest_sha256": "4e13c721512335957739870da35f8f14bd84018a8ada71fc19536d3f676007cb",
+  "documentation_changes": {
+    "full": [
+      "PACKAGE-MANIFEST.json",
+      "README.md",
+      "SHA256SUMS.txt",
+      "release.json"
+    ],
+    "source": [
+      "PUBLICATION-NOTES.md",
+      "README.md",
+      "SHA256SUMS.txt",
+      "source-manifest.json"
+    ]
+  },
+  "protected_full_member_count": 87,
+  "protected_source_member_count": 46,
+  "assets": [
+    {
+      "name": "EXO-Launcher-Windows-x64-v2026.12.04.5.zip",
+      "bytes": 111006689,
+      "sha256": "5505b474055d63ace32e1e6fc1892b055552e170c3ea0600279091aac9c1039a",
+      "members": 91
+    },
+    {
+      "name": "EXO-Launcher-Source-v2026.12.04.5.zip",
+      "bytes": 1113635,
+      "sha256": "518c9aaeb16f539ade0a2803c4d43593ba546e1f6ee5fa6c6d019b9fe28f0802",
+      "members": 50
+    },
+    {
+      "name": "EXO-Launcher-Update-v2026.12.04.4-to-v2026.12.04.5.zip",
+      "bytes": 78015,
+      "sha256": "f168aeb211aa5290146f6c1b4efd159df89ccc0daae56b33cc5b984da9250ecc",
+      "members": 23
+    },
+    {
+      "name": "README-INSTALL.txt",
+      "bytes": 238,
+      "sha256": "78114618ac2f8f734681a8be7f7dee7236bcb595b388923a5fca155fa79476c9"
+    },
+    {
+      "name": "README-PERSISTENT-CACHE.md",
+      "bytes": 3191,
+      "sha256": "3b9579fd52c27cd9f00f873dd4d6caae99ec9595416a2454223ede30a498bc24"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 512,
+      "sha256": "e4d58fdfe838af5a70149ab039ff1340dc9a39241e4a75c05241b24fe7429eb4"
+    }
+  ]
+}

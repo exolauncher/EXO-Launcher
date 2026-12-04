@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.04.5",
+  "native_validation_sha256": "42babdf4b998ee7a3ca08d3e6850ed389989c18e62dfcd65d52314a4e9b2630b",
+  "candidate_manifest_sha256": "72f864a5c35b290f9872c9df545724d040dd5f9a1e1ccf2e22f5ccf48bb88cec",
+  "cache_behavior_groups": 16,
+  "production_script_fixture_runs": 38,
+  "gui_behavior_checks": 24,
+  "native_jobs_drained_cleanly": true,
+  "rendering_or_gameplay_test_for_cache_feature": false,
+  "launch_time_improvement_measured": false,
+  "fps_improvement_claimed": false,
+  "unchanged_runtime_products": {
+    "EXO-Runtime/EXO-Renderer.exe": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea",
+    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"
+  },
+  "launcher_sha256": "2b4c7b377d8ced85a116d4ec31741ad1cc0c16c236ca66c6fee0c443e1121f2c"
+}

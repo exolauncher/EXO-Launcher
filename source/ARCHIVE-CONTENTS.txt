@@ -1,0 +1,1 @@
+Editable EXO launcher/support source, inert cache fixtures, a .4-to-.5 text patch, acceptance summary, license, unchanged renderer build-recipe archive and provenance. No game data or compiled runtime payloads.
