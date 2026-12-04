@@ -1,0 +1,8 @@
+EXO Launcher source 2026.12.04.4
+
+This archive contains the editable GUI and EXO entry source, setup and startup/profile scripts, source documentation, integrity records and retained renderer recipe archive.
+The two launcher build outputs are EXO Launcher.exe and EXO.exe; compiled products are not included.
+Runtime-build-recipe contains the unchanged prior renderer build recipes, patches, source inventory and upstream revision pin. It is not a materialized Rust checkout or a playable game.
+source-manifest.json inventories all payload files except itself and SHA256SUMS.txt. SHA256SUMS.txt hashes every file except itself, including the source manifest.
+No compiled runtime, vendor DLL, decoder table, game file, personal profile, saved selection or prepared shader cache is included.
+Use the separate complete Windows ZIP to run the launcher.
