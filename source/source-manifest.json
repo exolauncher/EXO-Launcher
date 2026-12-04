@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "version": "2026.12.04.5",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 49,
+      "sha256": "693e7a835d31212ef264bb7f3515f41c5b049035cc97a9ab879d8cca72d9b266"
+    },
+    {
+      "path": "ARCHIVE-CONTENTS.txt",
+      "bytes": 211,
+      "sha256": "254cb3301600f959b72dbf15fa55de3d16ae7594ef9c94252d0eeaa8b00d958b"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "PUBLICATION-NOTES.md",
+      "bytes": 1037,
+      "sha256": "c4e64f0e7769c4381a464379135c04bc668a8e890ca05c53a05676bf0cc4ecda"
+    },
+    {
+      "path": "QA-NOTES.md",
+      "bytes": 494,
+      "sha256": "f2479973b8b201b5f2f51811ffa642c81152ab3a4e621aea6051ed9cfb409d95"
+    },
+    {
+      "path": "README-PERSISTENT-CACHE.md",
+      "bytes": 3191,
+      "sha256": "3b9579fd52c27cd9f00f873dd4d6caae99ec9595416a2454223ede30a498bc24"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2556,
+      "sha256": "3993d4616072c174c34542ff8b9372f131aefc1f4dc0170608f12abae7b1e55d"
+    },
+    {
+      "path": "RELEASE-NOTES.md",
+      "bytes": 352,
+      "sha256": "6daaf82e66848148f38d784ec9004e5d0eeb3713c80514699b880fcb26b80ade"
+    },
+    {
+      "path": "Runtime-build-recipe/FuzeEXO-Source-v2026.12.03.5-performance.zip",
+      "bytes": 1054182,
+      "sha256": "79e1ba040dfd0c7ab368b7870ff63fa4a02feec74e9d53e0fa957e0779127643"
+    },
+    {
+      "path": "gui/ExoEntryPoint.cs",
+      "bytes": 3041,
+      "sha256": "f3db670b51a8df1ba97bab7390f42ae9d876ba03601740e10f4a2ef9ffd92f76"
+    },
+    {
+      "path": "gui/ExoLauncher.cs",
+      "bytes": 82466,
+      "sha256": "e2b40fb913b48b6f963002d68e7f96eec3951a590cb66b333e5f6d6d50098531"
+    },
+    {
+      "path": "gui/build-entry.cmd",
+      "bytes": 359,
+      "sha256": "fb34fb4dc66f845875478de01b6e50942c485a1dd1e89138fdd229c00188c42e"
+    },
+    {
+      "path": "gui/build.cmd",
+      "bytes": 478,
+      "sha256": "273fd4226280d824fffd452b71857750d1977cca63cc5a8a9cf3a993bb14350c"
+    },
+    {
+      "path": "gui/exo.manifest",
+      "bytes": 591,
+      "sha256": "d2a1e2562def033569d082b79c13e16e64a9d78f6bd970fe73416282592147cd"
+    },
+    {
+      "path": "history/v2026.12.04.4/ARCHIVE-CONTENTS.txt",
+      "bytes": 849,
+      "sha256": "f8f715bfa2037a3258c5d791f18755500b8b1107a1b312e1675f113725780ecd"
+    },
+    {
+      "path": "history/v2026.12.04.4/PUBLICATION-NOTES.md",
+      "bytes": 1172,
+      "sha256": "85ab28602ae943652e644dcf429d655411f09c8f735e639461bd373ad980779e"
+    },
+    {
+      "path": "history/v2026.12.04.4/QA-NOTES.md",
+      "bytes": 2748,
+      "sha256": "f89a64d9aaab2836fbc956efa0f023c5d2e8b22be39396def0d474fd157d1ff7"
+    },
+    {
+      "path": "history/v2026.12.04.4/README.md",
+      "bytes": 3838,
+      "sha256": "d7a1c66288f24b464e365c495afb2e6e376c0ac7ca8840dcf1a38c790c0aaef8"
+    },
+    {
+      "path": "history/v2026.12.04.4/RELEASE-NOTES.md",
+      "bytes": 1620,
+      "sha256": "18b48b4561ceafe3fa345c087c3db921e12a326a51b21e4115217cbf95389112"
+    },
+    {
+      "path": "history/v2026.12.04.4/qa-summary.json",
+      "bytes": 2803,
+      "sha256": "671ab42db77d819b4e79027b526c906a4c52500d9e1d0deced2d0f930366718d"
+    },
+    {
+      "path": "history/v2026.12.04.4/source-manifest.json",
+      "bytes": 7408,
+      "sha256": "630fa4b216b673376595c196d5c016bd33c9e270813d14ee7fb0a11866a48c10"
+    },
+    {
+      "path": "package/EXO Launcher.cmd",
+      "bytes": 121,
+      "sha256": "a1fea85fab7d8aa2c154f9aacf482cabf7b17a82622a1d6d298c12b000f917af"
+    },
+    {
+      "path": "package/EXO Setup.cmd",
+      "bytes": 598,
+      "sha256": "b6dcb0c0dbf80c56a3eb5ecdcaa3a7ce6c967d4ea15be61ee34315c68de4f231"
+    },
+    {
+      "path": "package/EXO Warm Shaders.cmd",
+      "bytes": 117,
+      "sha256": "abc6d7558ca7b89a88145ef224096a57e04d66841de6fed7fb409cf54d23bf7d"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Ensure-Ready.cmd",
+      "bytes": 588,
+      "sha256": "8f67bb03d365747a580b74575dc29532052b02a1dcfcd9d5be72b4b47d26b62f"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Existing-Profile.cmd",
+      "bytes": 6678,
+      "sha256": "6e9e4e4632c5c37ec276976192153601e2fe0eb8fba6c1c8d34ff87d857bc941"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Full-Warm.cmd",
+      "bytes": 264,
+      "sha256": "73fc7b6ccbe3bca6f4afbb079cfa4b6859d64ac7ebad1719383ecfbe5796dff8"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Import-LegacyRecipes.ps1",
+      "bytes": 1192,
+      "sha256": "127d3bbbfdbab126a2c5eede4113f65b61163214e87858e12b5831cb6213e897"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/LegacyRecipes.cs",
+      "bytes": 10036,
+      "sha256": "21a7a36c71983e88e7c70e0d332edb2f612ecebf93093a2ebdf749448127eed3"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Persistent-WarmCache.ps1",
+      "bytes": 13359,
+      "sha256": "9e6a594ee68ab8dca2bcf584c4217279b12c1e81c04e40245f79e9ef1e0bfc95"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Play-Profile.cmd",
+      "bytes": 10733,
+      "sha256": "63172583d1a0a40506043adf3002360038156a87ca0c2c6e9256f4530c7d49cf"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1",
+      "bytes": 13591,
+      "sha256": "01f5bc06ba9a42ae3a03ee644e3ee72eea0bef78c190117ef0f34ce96695e167"
+    },
+    {
+      "path": "package/EXO-Launcher/Compatibility/Run-Warm.ps1",
+      "bytes": 16595,
+      "sha256": "715aac0926447380f798cfc9bf8b360e775b4ee9993d2ea844db7b4557666b23"
+    },
+    {
+      "path": "package/EXO-Launcher/EXO Launcher.cmd",
+      "bytes": 120,
+      "sha256": "0b35c2160aeb2746c428c26bdbaf2086c903bc17f20c14ed1b19533c156b3e38"
+    },
+    {
+      "path": "package/EXO-Launcher/EXO Warm Shaders.cmd",
+      "bytes": 116,
+      "sha256": "58d6af50bcf1daf0c43733460e06770492a76b100b94ecaba6cb380a6ca44197"
+    },
+    {
+      "path": "package/EXO-Launcher/Play-With-Cinematics.cmd",
+      "bytes": 128,
+      "sha256": "06151d58e43160292328c25cc00e7b379d8c7bc1556b356979b53802642b76b8"
+    },
+    {
+      "path": "package/EXO-Launcher/exo-settings.txt",
+      "bytes": 277,
+      "sha256": "5ebabada87deb4bed0165c31290a73cd195cc3290764f5761f49525b46bec895"
+    },
+    {
+      "path": "package/Play-Performance.cmd",
+      "bytes": 696,
+      "sha256": "cd4f855c99a1d6e7a6b4062c6d8111d8c077141ea6f2d6c514cab128e1c45bac"
+    },
+    {
+      "path": "package/Play-With-Cinematics.cmd",
+      "bytes": 151,
+      "sha256": "73bd0f081a4cfc8414cad51a787ec5182281aa48ea38dd610426c79527f5c6fd"
+    },
+    {
+      "path": "package/Play.cmd",
+      "bytes": 121,
+      "sha256": "a1fea85fab7d8aa2c154f9aacf482cabf7b17a82622a1d6d298c12b000f917af"
+    },
+    {
+      "path": "package/Tools/Play-Native60.ps1",
+      "bytes": 4280,
+      "sha256": "5483cc28c5f7f9d09f0d90ccc8d9ded907c66eecfa5e852c476cc13fdda95b4b"
+    },
+    {
+      "path": "package/Tools/Setup-EXO.ps1",
+      "bytes": 12519,
+      "sha256": "359bc1d5189ba8111a61d5261da18286997b8ab9f5070396904d175d2a4341e9"
+    },
+    {
+      "path": "package/Warm Shaders.cmd",
+      "bytes": 1083,
+      "sha256": "5a99b7bd4ac10050c930082b654d0a2040482b3b6552cd04879bd4c073447736"
+    },
+    {
+      "path": "patches/persistent-warm-cache.patch",
+      "bytes": 40640,
+      "sha256": "0c091429aeba8fde2779d8a3a64f47cf0f331eb03dc80f56c34ec2cc138d90d6"
+    },
+    {
+      "path": "qa-summary.json",
+      "bytes": 888,
+      "sha256": "3f8b8a407e1e3a3411068d10f02cbefd4e0995e5d91e813231b136f3631f3cac"
+    },
+    {
+      "path": "runtime-lineage.json",
+      "bytes": 1454,
+      "sha256": "6fde79aed218567864b295573861ac6f15dfbff66db3b637bd5b2740e07036f1"
+    },
+    {
+      "path": "tests/Test-PersistentWarmCache.ps1",
+      "bytes": 16416,
+      "sha256": "2ca1e0350d2eacbd8464603b340e563ee7c8fd538c148bc715a5837b9aafe4ba"
+    },
+    {
+      "path": "update_launcher_manifest.py",
+      "bytes": 2211,
+      "sha256": "8ae4d6242a58a22986bd4067344152a12bc33d613ec5b7e02ef9c57a5a27645b"
+    }
+  ],
+  "inventory_excludes": [
+    "source-manifest.json",
+    "SHA256SUMS.txt"
+  ],
+  "scope": "Editable launcher support and unchanged runtime recipe",
+  "contains_compiled_products": false,
+  "contains_game_data": false,
+  "source_only_not_a_runnable_offline_package": true
+}

@@ -1,0 +1,4 @@
+gui/*.exe
+gui/*.pdb
+gui/Setup-EXO.ps1
+qa-output/
