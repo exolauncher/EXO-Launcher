@@ -1,4 +1,4 @@
-"""Refresh the reviewed .5-to-.6 native-pair update and corresponding source ZIP.
+"""Refresh the reviewed 1.0.3-to-1.0.4 native-pair update and corresponding source ZIP.
 
 Run only against a finalized candidate. No installed launcher is modified, and
 no payload or game process is executed. The current release validation state
@@ -14,21 +14,25 @@ import subprocess
 import sys
 import zipfile
 
-BASE_VERSION = "2026.12.04.5"
-VERSION = "2026.12.04.6"
+BASE_VERSION = "2026.12.04.6"
+VERSION = "2026.12.05.1"
+BASE_PACKAGE_MANIFEST_SHA256 = "bb23cf2264144cec5454823f4d1dbe52b09d02490542864423abf51d15c9eac7"
 PROTECTED = {"EXO-Launcher/exo-settings.txt", "EXO-Launcher/exo-controls.txt", "EXO.exe"}
+FRESH_SETTINGS_PATH = "EXO-Launcher/exo-settings.txt"
+FRESH_SETTINGS = {
+    "old": {"bytes": 277, "sha256": "5ebabada87deb4bed0165c31290a73cd195cc3290764f5761f49525b46bec895"},
+    "new": {"bytes": 195, "sha256": "692723399e8b85ad51da110809889927055dbf3ae74b71c28e1577c9c3b2f59d"},
+}
 # The same reviewed literal pair must be filled in the finalizer and installer.
 # An unset or inconsistent identity refuses packaging before output is changed.
-NATIVE_PAIR = {
-    "EXO-Runtime/EXO-Renderer.exe": {
-        "old": {"bytes": 16140800, "sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea"},
-        "new": {"bytes": 16140800, "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"},
-    },
-    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
-        "old": {"bytes": 4122112, "sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"},
-        "new": {"bytes": 4123136, "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"},
-    },
-}
+NATIVE_PAIR = {'EXO-Runtime/EXO-Renderer.exe': {'old': {'bytes': 16140800,
+                                          'sha256': 'd3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3'},
+                                  'new': {'bytes': 16146944,
+                                          'sha256': 'dc716c28f126acd1baaa4739a6e3a9e78c846885d7c7119a57b224254995a5c9'}},
+ 'EXO-Launcher/Warm/EXO Warm Coordinator.exe': {'old': {'bytes': 4123136,
+                                                        'sha256': 'a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8'},
+                                                'new': {'bytes': 4112896,
+                                                        'sha256': '20b0b9bf4dea82ad55505c7ec5d51e3e92486aad803867e7117b273076fe3de7'}}}
 
 
 def accepted_native_pair():
@@ -88,6 +92,28 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def payload_changes(old, new, accepted_pair):
+    # The full package has an editable initial seed. The updater never installs
+    # that file or treats a player's existing contents as a prerequisite.
+    if old.get(FRESH_SETTINGS_PATH) != {"path": FRESH_SETTINGS_PATH, **FRESH_SETTINGS["old"]} or \
+            new.get(FRESH_SETTINGS_PATH) != {"path": FRESH_SETTINGS_PATH, **FRESH_SETTINGS["new"]}:
+        raise ValueError("Fresh-install settings seed differs from the reviewed old/new identities")
+    changed = [relative for relative in new if relative != FRESH_SETTINGS_PATH
+               and (relative not in old or old[relative] != new[relative])]
+    for relative, identities in NATIVE_PAIR.items():
+        if old.get(relative) != {"path": relative, **identities["old"]} or \
+                new.get(relative) != {"path": relative, **accepted_pair[relative]} or relative not in changed:
+            raise ValueError("The update must contain the exact reviewed old/new native pair: " + relative)
+    for relative in changed:
+        if relative in accepted_pair:
+            continue
+        folded = relative.casefold()
+        if folded in {p.casefold() for p in PROTECTED} or folded.startswith(("exo-runtime/", "exo-launcher/warm/")) or \
+                (folded.endswith((".exe", ".dll", ".bin")) and relative != "EXO Launcher.exe"):
+            raise ValueError("Protected configuration/runtime changed; use a separate reviewed update: " + relative)
+    return changed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", required=True, type=Path)
@@ -112,26 +138,20 @@ def main():
                               check=True, capture_output=True, text=True)
     if json.loads(verified.stdout).get("updated_native_products") != NATIVE_PAIR:
         raise ValueError("Finalizer native identities differ from the reviewed builder pair")
+    if digest(base / "PACKAGE-MANIFEST.json") != BASE_PACKAGE_MANIFEST_SHA256:
+        raise ValueError("Baseline inventory differs from the reviewed 1.0.3 manifest")
     old_manifest = read(base / "PACKAGE-MANIFEST.json")
     new_manifest = read(package / "PACKAGE-MANIFEST.json")
     if old_manifest.get("version") != BASE_VERSION or new_manifest.get("version") != VERSION:
-        raise ValueError("The updater requires the exact .5 base and finalized .6 candidate")
+        raise ValueError("The updater requires the exact 1.0.3 base and finalized 1.0.4 candidate")
     old = {r["path"]: r for r in old_manifest["files"]}
     new = {r["path"]: r for r in new_manifest["files"]}
     for reserved in ("PACKAGE-MANIFEST.json", "SHA256SUMS.txt"):
         old[reserved] = record(base, reserved)
         new[reserved] = record(package, reserved)
-    changed = [relative for relative in new if relative not in old or old[relative] != new[relative]]
-    for relative, identities in NATIVE_PAIR.items():
-        if old.get(relative) != {"path": relative, **identities["old"]} or \
-                new.get(relative) != {"path": relative, **accepted_pair[relative]} or relative not in changed:
-            raise ValueError("The update must contain the exact reviewed old/new native pair: " + relative)
-    for relative in changed:
-        if relative in accepted_pair:
-            continue
-        if relative in PROTECTED or relative.startswith(("EXO-Runtime/", "EXO-Launcher/Warm/")) or \
-                (relative.endswith((".exe", ".dll", ".bin")) and relative != "EXO Launcher.exe"):
-            raise ValueError("Protected configuration/runtime changed; use a separate reviewed update: " + relative)
+    changed = payload_changes(old, new, accepted_pair)
+    verify(base, old[FRESH_SETTINGS_PATH])
+    verify(package, new[FRESH_SETTINGS_PATH])
     release = read(package / "release.json")
     output.mkdir(parents=True, exist_ok=True)
     bundle_name = "EXO-Launcher-Update-v" + BASE_VERSION + "-to-v" + VERSION
@@ -159,6 +179,7 @@ def main():
     old_components = read(base / "Components/manifest.json")
     prerequisite_paths = {"EXO.exe", "EXO-Runtime/EXO-Renderer.exe", "EXO-Launcher/Warm/EXO Warm Coordinator.exe"}
     prerequisite_paths.update(item["file"] for item in old_components["launcherFiles"])
+    prerequisite_paths = {p for p in prerequisite_paths if p.casefold() != FRESH_SETTINGS_PATH.casefold()}
     prerequisites = [verify(base, old[p]) for p in sorted(prerequisite_paths)]
     manifest = {"schema": 1, "base_version": BASE_VERSION, "target_version": VERSION,
         "validation": release.get("validation", False),
@@ -171,10 +192,10 @@ def main():
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.txt"):
         shutil.copyfile(package / name, bundle / name)
     source_zip_name = "EXO-Launcher-Source-v" + VERSION + ".zip"
-    readme = f"""# EXO Launcher .5 to .6 update
+    readme = f"""# EXO Launcher 1.0.3 to 1.0.4 update
 
 This update is for the exact Windows package version {BASE_VERSION}. The
-updater also recognizes an already-applied copy of this same .6 update.
+updater also recognizes an already-applied copy of this same 1.0.4 update.
 
 Qualification status: **{manifest['qualification_status']}**.
 Read the included release notes; packaging success is not a gameplay claim.
@@ -200,6 +221,12 @@ prepared cache, the entry executable, and all other runtime dependencies are
 not replaced. This update replaces the renderer and its matching warm
 coordinator together; both new identities are explicitly checked by the
 installer. A failure triggers restoration of any replaced pair members too.
+
+The complete package includes a fresh initial graphics-settings seed. Its
+60 FPS and frame-generation-off values are editable starting preferences.
+That seed is deliberately absent from this update's payload and prerequisites:
+your existing **EXO-Launcher/exo-settings.txt** remains byte-for-byte unchanged
+by the updater, including custom frame-generation and graphics selections.
 
 The update performs individual file replacements. Automatic rollback covers
 reported failures; it does not claim an atomic whole-folder swap or automatic

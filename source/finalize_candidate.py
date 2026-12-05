@@ -1,4 +1,4 @@
-"""Hash and verify an assembled EXO .6 candidate without installing or launching.
+"""Hash and verify an assembled EXO 1.0.4 candidate without installing or launching.
 
 Layout: <candidate>/EXOLauncher and <candidate>/source. Build output and private
 QA evidence belong beside those directories, never inside either inventory.
@@ -14,23 +14,22 @@ import runpy
 import uuid
 import zipfile
 
-VERSION = "2026.12.04.6"
-PACKAGING_REVISION = 6
+VERSION = "2026.12.05.1"
+BASE_PACKAGE_MANIFEST_SHA256 = "bb23cf2264144cec5454823f4d1dbe52b09d02490542864423abf51d15c9eac7"
+PACKAGING_REVISION = 7
 PRESERVED = {
     "EXO.exe": "4fc367b0f909a4cce9f0931af49a3002b218d22d75b3e6526e7de60787a20fed",
 }
 # Fill only from the independently reviewed build receipt. These unset values
 # deliberately prevent either finalization or verification of a native update.
-NATIVE_PAIR = {
-    "EXO-Runtime/EXO-Renderer.exe": {
-        "old": {"bytes": 16140800, "sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea"},
-        "new": {"bytes": 16140800, "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"},
-    },
-    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
-        "old": {"bytes": 4122112, "sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"},
-        "new": {"bytes": 4123136, "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"},
-    },
-}
+NATIVE_PAIR = {'EXO-Runtime/EXO-Renderer.exe': {'old': {'bytes': 16140800,
+                                          'sha256': 'd3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3'},
+                                  'new': {'bytes': 16146944,
+                                          'sha256': 'dc716c28f126acd1baaa4739a6e3a9e78c846885d7c7119a57b224254995a5c9'}},
+ 'EXO-Launcher/Warm/EXO Warm Coordinator.exe': {'old': {'bytes': 4123136,
+                                                        'sha256': 'a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8'},
+                                                'new': {'bytes': 4112896,
+                                                        'sha256': '20b0b9bf4dea82ad55505c7ec5d51e3e92486aad803867e7117b273076fe3de7'}}}
 RETAINED_RECIPE = {
     "path": "Runtime-build-recipe/FuzeEXO-Source-v2026.12.03.5-performance.zip",
     "bytes": 1054182,
@@ -38,11 +37,9 @@ RETAINED_RECIPE = {
 }
 # Fill from the reviewed corresponding-source archive receipt, after its exact
 # built variants, rebuild recipe, patch and provenance have been inspected.
-CORRESPONDING_SOURCE_ARCHIVE = {
-    "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.04.6.zip",
-    "bytes": 8882222,
-    "sha256": "ac524c49fd3b98c6f15fc24c4d55d1d0b5c91973af1bf808b80c7787f91d399d",
-}
+CORRESPONDING_SOURCE_ARCHIVE = {'path': 'Runtime-build-recipe/EXO-Native-Source-v2026.12.05.1.zip',
+ 'bytes': 9075002,
+ 'sha256': 'afb052483ebb55fd5a59292df45ba0ae2ee8461e196a1722d8284bcd1f873404'}
 PACKAGE_ADDITIONS = {
     "EXO-Launcher/Compatibility/Run-Play.ps1", "README-CRASH-REPORTS.md", "RELEASE-NOTES.md"
 }
@@ -194,7 +191,9 @@ def main():
     try:
         baseline = candidate / "baseline-package-manifest.json"
         if not baseline.is_file():
-            baseline = source / "history/v2026.12.04.5/package-manifest.json"
+            baseline = source / "history/v2026.12.04.6/package-manifest.json"
+        if digest(baseline) != BASE_PACKAGE_MANIFEST_SHA256:
+            raise ValueError("Baseline inventory differs from the reviewed 1.0.3 manifest")
         baseline_rows = {r["path"]: r for r in read_json(baseline)["files"]}
         permitted = set(baseline_rows) | PACKAGE_ADDITIONS
         package_files = inventory(package, {"PACKAGE-MANIFEST.json", "SHA256SUMS.txt"})
@@ -213,7 +212,7 @@ def main():
                 raise ValueError("Preserved runtime or entry changed: " + relative)
         for relative, identities in NATIVE_PAIR.items():
             if baseline_rows.get(relative) != {"path": relative, **identities["old"]}:
-                raise ValueError("Native pair does not match the accepted .5 base: " + relative)
+                raise ValueError("Native pair does not match the accepted 1.0.3 base: " + relative)
             if row(package, relative) != {"path": relative, **accepted_pair[relative]}:
                 raise ValueError("Native product differs from its reviewed build: " + relative)
         components_path = package / "Components/manifest.json"
@@ -246,7 +245,7 @@ def main():
             verified_components.add(relative)
         if any(len(records) != 1 for records in native_records.values()):
             raise ValueError("The component catalog must contain each reviewed native product exactly once")
-        # Components outside the reviewed pair remain the original .5 bytes,
+        # Components outside the reviewed pair remain the original 1.0.3 bytes,
         # including native-folder assets and binaries not named by the catalog.
         for relative, expected in baseline_rows.items():
             if relative in accepted_pair or relative in verified_components or relative == "EXO Launcher.exe":

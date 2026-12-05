@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Windows.Forms;
@@ -13,9 +15,9 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyProduct("FuzeEXO")]
 [assembly: AssemblyCompany("FuzeEXO")]
 [assembly: AssemblyDescription("Game launcher and shader warmup for EXO Renderer")]
-[assembly: AssemblyVersion("2026.12.4.6")]
-[assembly: AssemblyFileVersion("2026.12.4.6")]
-[assembly: AssemblyInformationalVersion("2026.12.04.6")]
+[assembly: AssemblyVersion("2026.12.5.1")]
+[assembly: AssemblyFileVersion("2026.12.5.1")]
+[assembly: AssemblyInformationalVersion("2026.12.05.1")]
 internal static class ExoLauncher
 {
     internal const string Play = "EXO Launcher.cmd";
@@ -23,10 +25,11 @@ internal static class ExoLauncher
     internal const string FluxerText = "Join us on Fluxer";
     internal const string FluxerUrl = "https://fluxer.gg/Yv8QJflD";
     internal static readonly string Root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-    internal static readonly Color Back = Color.FromArgb(19, 24, 22);
-    internal static readonly Color TextColor = Color.FromArgb(238, 243, 237);
-    internal static readonly Color Green = Color.FromArgb(117, 226, 145);
+    internal static readonly Color Back = Color.FromArgb(12, 20, 29);
+    internal static readonly Color TextColor = Color.FromArgb(239, 247, 249);
+    internal static readonly Color Green = Color.FromArgb(137, 242, 200);
     internal const string MovieHelp = "Skips non-looping videos. Use the in-game Skip prompt for story scenes.";
+    internal const string ConsoleHelp = "Choose the game's console profile for Play and Warm shaders. Conflicting output settings are adjusted with a backup. F1 Apply saves graphics and controls for later launches.";
     [STAThread]
     private static int Main(string[] args)
     {
@@ -133,6 +136,39 @@ internal static class ExoLauncher
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
     }
+    internal static string ConsolePreference(string moviePreference)
+    {
+        return Path.Combine(Path.GetDirectoryName(moviePreference), "console-profile.txt");
+    }
+    internal static bool ValidConsoleProfile(string value) { return value == "series-s" || value == "series-x"; }
+    internal static string ReadConsoleProfile(string file)
+    {
+        try
+        {
+            if (!File.Exists(file) || new FileInfo(file).Length > 32) return "series-s";
+            string value = File.ReadAllText(file).Trim();
+            return ValidConsoleProfile(value) ? value : "series-s";
+        }
+        catch (IOException) { return "series-s"; }
+        catch (UnauthorizedAccessException) { return "series-s"; }
+    }
+    internal static void SaveConsoleProfile(string file, string value)
+    {
+        if (!ValidConsoleProfile(value)) throw new ArgumentException("Choose Xbox Series S or Xbox Series X.");
+        Directory.CreateDirectory(Path.GetDirectoryName(file));
+        string temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, value);
+            try { File.Move(temporary, file); }
+            catch (IOException)
+            {
+                if (!File.Exists(file)) throw;
+                File.Replace(temporary, file, null);
+            }
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
     internal static string CreatePlayReport(string folder, bool fixture)
     {
         string id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N");
@@ -180,9 +216,10 @@ internal static class ExoLauncher
         }
         catch (Exception) { return null; }
     }
-    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false, string playReport = null, string playPointer = null)
+    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false, string playReport = null, string playPointer = null, string consoleProfile = "series-s")
     {
         if (name != Play && name != Warm) throw new ArgumentException("Unknown launcher command.");
+        if (!ValidConsoleProfile(consoleProfile)) throw new ArgumentException("Choose Xbox Series S or Xbox Series X.");
         if (!File.Exists(Path.Combine(folder, name))) throw new FileNotFoundException("Could not find " + name + " beside EXO Launcher.exe.");
         var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /v:off /c call \".\\" + name + "\"");
         info.UseShellExecute = false;
@@ -198,6 +235,8 @@ internal static class ExoLauncher
             info.EnvironmentVariables["VICTORY_GAME_DIR"] = game;
         }
         else if (!fixture) throw new InvalidDataException("Select your game folder before playing.");
+        info.EnvironmentVariables["EXO_CONSOLE_PROFILE"] = consoleProfile;
+        info.EnvironmentVariables["VICTORY_CONSOLE"] = consoleProfile;
         info.EnvironmentVariables["EXO_KEEP_WARM_CACHE"] = keepWarmCache ? "1" : "0";
         if (name == Play) info.EnvironmentVariables["EXO_SKIP_PRERECORDED"] = skip ? "1" : "0";
         if (name == Play && playReport != null) info.EnvironmentVariables["EXO_DIAGNOSTIC_REPORT"] = playReport;
@@ -206,17 +245,318 @@ internal static class ExoLauncher
         return Process.Start(info);
     }
 }
+// A painted glass treatment, not desktop transparency. Native control types,
+// hit targets and input handling stay intact. Nothing animates or polls here.
+internal static class LauncherGlass
+{
+    internal static readonly Color Muted = Color.FromArgb(181, 200, 209);
+    internal static readonly Color Ink = Color.FromArgb(12, 45, 36);
+    internal static float Scale(Control control, Graphics graphics)
+    {
+        var window = control.FindForm() as LauncherWindow;
+        // DrawToBitmap may supply a 96-DPI HDC for controls already scaled by
+        // WinForms. The unchanged fixed client width is the layout's scale.
+        return window == null ? graphics.DpiX / 96f : window.ClientSize.Width / 454f;
+    }
+    internal static GraphicsPath Round(RectangleF r, float radius)
+    {
+        var path = new GraphicsPath();
+        float d = Math.Max(1, Math.Min(radius * 2, Math.Min(r.Width, r.Height)));
+        path.AddArc(r.X, r.Y, d, d, 180, 90);
+        path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+    private static void Glow(Graphics g, RectangleF r, Color color)
+    {
+        using (var path = new GraphicsPath())
+        {
+            path.AddEllipse(r);
+            using (var light = new PathGradientBrush(path))
+            {
+                light.CenterColor = color;
+                light.SurroundColors = new[] { Color.FromArgb(0, color) };
+                g.FillPath(light, path);
+            }
+        }
+    }
+    internal static void Surface(Graphics g, RectangleF r, float radius, Color top, Color bottom, Color rim, float scale)
+    {
+        using (var path = Round(r, radius))
+        using (var fill = new LinearGradientBrush(r, top, bottom, LinearGradientMode.Vertical))
+        using (var edge = new LinearGradientBrush(r, rim, Color.FromArgb(Math.Max(12, rim.A / 4), rim), LinearGradientMode.Vertical))
+        using (var pen = new Pen(edge, Math.Max(1, scale)))
+        {
+            g.FillPath(fill, path);
+            g.DrawPath(pen, path);
+        }
+    }
+    internal static void Backdrop(Graphics g, Size size, float scale, bool hasStatus, int footerTop)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var full = new Rectangle(0, 0, size.Width, size.Height);
+        using (var ground = new LinearGradientBrush(full, Color.FromArgb(24, 38, 50), Color.FromArgb(9, 16, 25), 78f))
+            g.FillRectangle(ground, full);
+        Glow(g, new RectangleF(-120 * scale, -165 * scale, 590 * scale, 420 * scale), Color.FromArgb(82, 84, 177, 158));
+        Glow(g, new RectangleF(220 * scale, -80 * scale, 410 * scale, 490 * scale), Color.FromArgb(58, 95, 126, 200));
+        Glow(g, new RectangleF(-220 * scale, size.Height - 260 * scale, 520 * scale, 410 * scale), Color.FromArgb(32, 76, 142, 156));
+        Surface(g, new RectangleF(8 * scale, 8 * scale, size.Width - 16 * scale, size.Height - 16 * scale), 22 * scale,
+            Color.FromArgb(12, 240, 255, 255), Color.FromArgb(2, 235, 250, 255), Color.FromArgb(52, 211, 236, 245), scale);
+        // Quiet inset material separates preferences from the raised actions.
+        Surface(g, new RectangleF(17 * scale, 137 * scale, 420 * scale, 170 * scale), 18 * scale,
+            Color.FromArgb(51, 65, 89, 103), Color.FromArgb(38, 24, 46, 60), Color.FromArgb(54, 209, 235, 245), scale);
+        using (var divider = new Pen(Color.FromArgb(20, 221, 241, 249), Math.Max(1, scale)))
+        {
+            g.DrawLine(divider, 29 * scale, 70 * scale, 425 * scale, 70 * scale);
+            g.DrawLine(divider, 29 * scale, 198 * scale, 425 * scale, 198 * scale);
+            g.DrawLine(divider, 49 * scale, 252 * scale, 425 * scale, 252 * scale);
+            if (footerTop > 0) g.DrawLine(divider, 29 * scale, footerTop - 8 * scale, 425 * scale, footerTop - 8 * scale);
+        }
+        using (var accent = new LinearGradientBrush(new RectangleF(28 * scale, 69 * scale, 86 * scale, 2 * scale),
+            Color.FromArgb(192, ExoLauncher.Green), Color.FromArgb(0, ExoLauncher.Green), LinearGradientMode.Horizontal))
+            g.FillRectangle(accent, 28 * scale, 69 * scale, 86 * scale, Math.Max(1, scale));
+        if (hasStatus)
+        {
+            Surface(g, new RectangleF(17 * scale, 353 * scale, 420 * scale, 64 * scale), 13 * scale,
+                Color.FromArgb(72, 9, 24, 33), Color.FromArgb(47, 12, 29, 40), Color.FromArgb(35, 169, 204, 217), scale);
+            using (var pen = new Pen(Color.FromArgb(120, ExoLauncher.Green), Math.Max(2, 2 * scale)))
+            { pen.StartCap = pen.EndCap = LineCap.Round; g.DrawLine(pen, 21 * scale, 365 * scale, 21 * scale, 402 * scale); }
+        }
+    }
+    internal static void ParentBackground(Control control, Graphics graphics)
+    {
+        var window = control.Parent as LauncherWindow;
+        if (window == null)
+        {
+            using (var brush = new SolidBrush(control.Parent == null ? ExoLauncher.Back : control.Parent.BackColor))
+                graphics.FillRectangle(brush, control.ClientRectangle);
+            return;
+        }
+        GraphicsState saved = graphics.Save();
+        try
+        {
+            graphics.SetClip(control.ClientRectangle, CombineMode.Intersect);
+            graphics.TranslateTransform(-control.Left, -control.Top);
+            window.PaintGlassBackground(graphics);
+        }
+        finally { graphics.Restore(saved); }
+    }
+    internal static void ButtonFace(Graphics g, Rectangle bounds, float scale, bool primary, bool enabled, bool hot, bool down)
+    {
+        if (bounds.Width < 4 || bounds.Height < 4) return;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var r = new RectangleF(1, 1, bounds.Width - 3, bounds.Height - 3);
+        float radius = r.Height / 2;
+        Color top, bottom, rim;
+        if (!enabled)
+        { top = Color.FromArgb(44, 56, 65); bottom = Color.FromArgb(28, 39, 48); rim = Color.FromArgb(57, 174, 198, 208); }
+        else if (primary)
+        {
+            top = down ? Color.FromArgb(106, 222, 178) : hot ? Color.FromArgb(198, 255, 229) : Color.FromArgb(173, 250, 215);
+            bottom = down ? Color.FromArgb(53, 168, 130) : hot ? Color.FromArgb(92, 224, 179) : Color.FromArgb(71, 202, 158);
+            rim = Color.FromArgb(211, 232, 255, 244);
+        }
+        else
+        {
+            top = down ? Color.FromArgb(36, 55, 67) : hot ? Color.FromArgb(79, 106, 120) : Color.FromArgb(59, 81, 96);
+            bottom = down ? Color.FromArgb(23, 38, 49) : hot ? Color.FromArgb(38, 63, 77) : Color.FromArgb(28, 45, 59);
+            rim = Color.FromArgb(hot ? 146 : 94, 210, 238, 247);
+        }
+        using (var shadowPath = Round(new RectangleF(r.X, r.Y + scale, r.Width, r.Height), radius))
+        using (var shadow = new SolidBrush(Color.FromArgb(80, 0, 7, 13))) g.FillPath(shadow, shadowPath);
+        Surface(g, r, radius, top, bottom, rim, scale);
+        using (var path = Round(r, radius))
+        {
+            GraphicsState saved = g.Save();
+            try
+            {
+                g.SetClip(path, CombineMode.Intersect);
+                var sheenBounds = new RectangleF(r.X, r.Y, r.Width, r.Height * .57f);
+                using (var sheen = new LinearGradientBrush(sheenBounds, Color.FromArgb(enabled && !down ? 42 : 12, Color.White),
+                    Color.FromArgb(0, Color.White), LinearGradientMode.Vertical)) g.FillRectangle(sheen, sheenBounds);
+                using (var inner = Round(new RectangleF(r.X + scale, r.Y + scale, r.Width - 2 * scale, r.Height - 2 * scale), Math.Max(1, radius - scale)))
+                using (var pen = new Pen(Color.FromArgb(enabled ? 26 : 12, Color.White), Math.Max(1, scale))) g.DrawPath(pen, inner);
+            }
+            finally { g.Restore(saved); }
+        }
+    }
+    // Documented Windows 11 frame attributes. Unsupported Windows versions keep
+    // their native frame; client rendering never depends on these calls.
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    private static int ColorRef(Color c) { return c.R | (c.G << 8) | (c.B << 16); }
+    internal static void Frame(Form window)
+    {
+        if (!window.IsHandleCreated) return;
+        try
+        {
+            bool contrast = SystemInformation.HighContrast;
+            int dark = contrast ? 0 : 1, corner = contrast ? 0 : 2;
+            int caption = contrast ? -1 : ColorRef(Color.FromArgb(17, 29, 40));
+            int text = contrast ? -1 : ColorRef(ExoLauncher.TextColor);
+            int border = contrast ? -1 : ColorRef(Form.ActiveForm == window ? Color.FromArgb(74, 110, 121) : Color.FromArgb(38, 55, 67));
+            DwmSetWindowAttribute(window.Handle, 20, ref dark, 4);
+            DwmSetWindowAttribute(window.Handle, 33, ref corner, 4);
+            DwmSetWindowAttribute(window.Handle, 34, ref border, 4);
+            DwmSetWindowAttribute(window.Handle, 35, ref caption, 4);
+            DwmSetWindowAttribute(window.Handle, 36, ref text, 4);
+        }
+        catch (DllNotFoundException) { }
+        catch (EntryPointNotFoundException) { }
+    }
+}
+internal sealed class GlassButton : Button
+{
+    internal bool Primary;
+    private bool hot, down;
+    internal GlassButton()
+    {
+        SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
+    }
+    protected override void OnPaintBackground(PaintEventArgs e)
+    { if (SystemInformation.HighContrast) base.OnPaintBackground(e); else LauncherGlass.ParentBackground(this, e.Graphics); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (SystemInformation.HighContrast) return;
+        LauncherGlass.ParentBackground(this, e.Graphics);
+        float scale = LauncherGlass.Scale(this, e.Graphics);
+        LauncherGlass.ButtonFace(e.Graphics, ClientRectangle, scale, Primary, Enabled, hot, down);
+        Color text = Enabled ? (Primary ? LauncherGlass.Ink : ExoLauncher.TextColor) : Color.FromArgb(154, 174, 186);
+        var rect = ClientRectangle;
+        rect.Inflate(-(int)Math.Ceiling(9 * scale), 0);
+        if (down) rect.Offset(0, Math.Max(1, (int)scale));
+        TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
+        if (!ShowKeyboardCues) flags |= TextFormatFlags.HidePrefix;
+        TextRenderer.DrawText(e.Graphics, Text, Font, rect, text, flags);
+        if (Focused && ShowFocusCues)
+        {
+            Rectangle focus = ClientRectangle;
+            focus.Inflate(-(int)Math.Ceiling(5 * scale), -(int)Math.Ceiling(5 * scale));
+            ControlPaint.DrawFocusRectangle(e.Graphics, focus, text, Primary ? ExoLauncher.Green : ExoLauncher.Back);
+        }
+    }
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = down = false; Invalidate(); }
+    protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left) down = true; Invalidate(); }
+    protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); down = false; Invalidate(); }
+    protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (!Capture) down = false; Invalidate(); }
+    protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Space) { down = true; Invalidate(); } }
+    protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); down = false; Invalidate(); }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); down = false; Invalidate(); }
+    protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); hot = down = false; Invalidate(); }
+}
+internal sealed class GlassCheckBox : CheckBox
+{
+    private bool hot;
+    internal GlassCheckBox()
+    { SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        // Let CheckBox retain its exact text layout, preferred size, focus cues
+        // and accessibility state; only replace the existing small check glyph.
+        base.OnPaint(e);
+        if (SystemInformation.HighContrast || RightToLeft == RightToLeft.Yes) return;
+        float scale = LauncherGlass.Scale(this, e.Graphics);
+        GraphicsState saved = e.Graphics.Save();
+        try
+        {
+            e.Graphics.SetClip(new RectangleF(0, 0, 16 * scale, Height), CombineMode.Intersect);
+            LauncherGlass.ParentBackground(this, e.Graphics);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new RectangleF(scale, (Height - 13 * scale) / 2, 13 * scale, 13 * scale);
+            Color top = Enabled ? (Checked ? Color.FromArgb(168, 251, 215) : Color.FromArgb(hot ? 71 : 47, 74, 88)) : Color.FromArgb(56, 69, 77);
+            Color bottom = Enabled && Checked ? Color.FromArgb(77, 207, 163) : Color.FromArgb(28, 45, 57);
+            Color rim = Enabled ? (hot ? Color.FromArgb(199, 235, 247) : Color.FromArgb(123, 155, 170)) : Color.FromArgb(91, 110, 119);
+            LauncherGlass.Surface(e.Graphics, r, 3.5f * scale, top, bottom, rim, scale);
+            if (CheckState != CheckState.Unchecked)
+            {
+                using (var pen = new Pen(Enabled ? LauncherGlass.Ink : Color.FromArgb(167, 185, 194), Math.Max(1.5f, 1.7f * scale)))
+                {
+                    pen.StartCap = pen.EndCap = LineCap.Round;
+                    pen.LineJoin = LineJoin.Round;
+                    if (CheckState == CheckState.Indeterminate) e.Graphics.DrawLine(pen, r.X + 3 * scale, r.Y + 6.5f * scale, r.Right - 3 * scale, r.Y + 6.5f * scale);
+                    else e.Graphics.DrawLines(pen, new[] { new PointF(r.X + 3 * scale, r.Y + 6.5f * scale),
+                        new PointF(r.X + 5.5f * scale, r.Y + 9 * scale), new PointF(r.X + 10 * scale, r.Y + 4 * scale) });
+                }
+            }
+        }
+        finally { e.Graphics.Restore(saved); }
+    }
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; Invalidate(); }
+    protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); hot = false; Invalidate(); }
+}
+internal sealed class GlassComboBox : ComboBox
+{
+    private bool hot;
+    // Keep the native ComboBox class, DrawMode, item heights and popup. Painting
+    // only the closed face does not replace keyboard, UIA or selection messages.
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (SystemInformation.HighContrast || IsDisposed || !IsHandleCreated) return;
+        if (m.Msg == 0x000F) { using (Graphics g = CreateGraphics()) PaintFace(g); }
+        else if ((m.Msg == 0x0318 || (m.Msg == 0x0317 && (m.LParam.ToInt64() & 4) != 0)) && m.WParam != IntPtr.Zero
+            && ((m.LParam.ToInt64() & 1) == 0 || Visible))
+        { using (Graphics g = Graphics.FromHdc(m.WParam)) PaintFace(g); }
+    }
+    private void PaintFace(Graphics g)
+    {
+        // An external WM_PRINT HDC is not guaranteed to be client-clipped.
+        // Preserve its clip/state and never draw into neighbouring controls.
+        GraphicsState saved = g.Save();
+        try { g.SetClip(ClientRectangle, CombineMode.Intersect); PaintClippedFace(g); }
+        finally { g.Restore(saved); }
+    }
+    private void PaintClippedFace(Graphics g)
+    {
+        LauncherGlass.ParentBackground(this, g);
+        float scale = LauncherGlass.Scale(this, g);
+        LauncherGlass.ButtonFace(g, ClientRectangle, scale, false, Enabled, hot || DroppedDown, false);
+        Color color = Enabled ? ExoLauncher.TextColor : Color.FromArgb(154, 174, 186);
+        bool rtl = RightToLeft == RightToLeft.Yes;
+        int arrow = (int)Math.Ceiling(30 * scale), padding = (int)Math.Ceiling(11 * scale);
+        var text = new Rectangle(rtl ? arrow : padding, 0, Math.Max(1, Width - arrow - padding), Height);
+        TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        if (rtl) flags |= TextFormatFlags.Right | TextFormatFlags.RightToLeft;
+        TextRenderer.DrawText(g, Text, Font, text, color, flags);
+        float x = rtl ? 16 * scale : Width - 17 * scale, y = Height / 2f;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var pen = new Pen(Enabled ? ExoLauncher.Green : color, Math.Max(1.4f, 1.5f * scale)))
+        {
+            pen.StartCap = pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
+            g.DrawLines(pen, new[] { new PointF(x - 4 * scale, y - 2 * scale), new PointF(x, y + 2 * scale), new PointF(x + 4 * scale, y - 2 * scale) });
+        }
+        if (Focused && ShowFocusCues)
+        { text.Inflate(-1, -(int)Math.Ceiling(4 * scale)); ControlPaint.DrawFocusRectangle(g, text, color, BackColor); }
+    }
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; Invalidate(); }
+    protected override void OnDropDown(EventArgs e) { base.OnDropDown(e); Invalidate(); }
+    protected override void OnDropDownClosed(EventArgs e) { base.OnDropDownClosed(e); Invalidate(); }
+    protected override void OnSelectedIndexChanged(EventArgs e) { base.OnSelectedIndexChanged(e); Invalidate(); }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+    protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); hot = false; Invalidate(); }
+}
 internal sealed class LauncherWindow : Form
 {
     private readonly string folder, settings;
     private readonly bool fixture;
     private readonly ToolTip tip = new ToolTip();
-    internal readonly CheckBox Movies = new CheckBox();
-    internal readonly CheckBox KeepWarmCache = new CheckBox();
-    internal readonly Button PlayButton = new Button();
-    internal readonly Button WarmButton = new Button();
-    internal readonly Button FluxerButton = new Button();
-    internal readonly Button FolderButton = new Button();
+    internal readonly CheckBox Movies = new GlassCheckBox();
+    internal readonly CheckBox KeepWarmCache = new GlassCheckBox();
+    internal readonly ComboBox ConsoleProfile = new GlassComboBox();
+    internal readonly Label ConsoleNote = new Label();
+    internal string SelectedConsole { get { return ConsoleProfile.SelectedIndex == 1 ? "series-x" : "series-s"; } }
+    internal readonly Button PlayButton = new GlassButton();
+    internal readonly Button WarmButton = new GlassButton();
+    internal readonly Button FluxerButton = new GlassButton();
+    internal readonly Button FolderButton = new GlassButton();
     internal readonly LinkLabel CrashReportLink = new LinkLabel();
     internal string OpenedReportForCheck;
     private string playReport;
@@ -239,15 +579,19 @@ internal sealed class LauncherWindow : Form
     private Process command;
     private readonly System.Windows.Forms.Timer warmTimer = new System.Windows.Forms.Timer();
     private string warmProgressFile, warmState;
+    private Bitmap glassBackground;
+    private bool glassReady;
     internal LauncherWindow(string folder, string settings, bool fixture)
     {
         this.folder = folder;
         this.settings = settings;
         this.fixture = fixture;
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.ResizeRedraw, true);
         Text = "EXO Launcher";
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(454, 424);
+        ClientSize = new Size(454, 456);
         BackColor = ExoLauncher.Back;
         ForeColor = ExoLauncher.TextColor;
         Font = new Font("Segoe UI", 10);
@@ -255,16 +599,42 @@ internal sealed class LauncherWindow : Form
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         var title = new Label { Text = "EXO Launcher", Location = new Point(28, 21), Size = new Size(395, 45),
-            Font = new Font("Segoe UI Semibold", 24, FontStyle.Bold), ForeColor = ExoLauncher.TextColor };
+            Font = new Font("Segoe UI Semibold", 24, FontStyle.Regular), ForeColor = ExoLauncher.TextColor };
         Controls.Add(title);
         ConfigureButton(PlayButton, "Play", new Rectangle(28, 84, 187, 47), true);
         ConfigureButton(WarmButton, "Warm shaders", new Rectangle(225, 84, 201, 47), false);
+        PlayButton.TabIndex = 0;
+        WarmButton.TabIndex = 1;
         PlayButton.Click += delegate { Launch(ExoLauncher.Play); };
         WarmButton.Click += delegate { Launch(ExoLauncher.Warm); };
         AcceptButton = PlayButton;
+        Controls.Add(new Label { Text = "&Console profile", Location = new Point(28, 148), Size = new Size(124, 25), TabIndex = 2 });
+        ConsoleProfile.DropDownStyle = ComboBoxStyle.DropDownList;
+        ConsoleProfile.SetBounds(156, 144, 270, 29);
+        ConsoleProfile.BackColor = Color.FromArgb(37, 49, 43);
+        ConsoleProfile.ForeColor = ExoLauncher.TextColor;
+        ConsoleProfile.AccessibleName = "Xbox console profile";
+        ConsoleProfile.AccessibleDescription = ExoLauncher.ConsoleHelp;
+        ConsoleProfile.Items.AddRange(new object[] { "Xbox Series S", "Xbox Series X" });
+        ConsoleProfile.SelectedIndex = ExoLauncher.ReadConsoleProfile(ExoLauncher.ConsolePreference(settings)) == "series-x" ? 1 : 0;
+        ConsoleProfile.TabIndex = 3;
+        ConsoleProfile.SelectedIndexChanged += delegate
+        {
+            try { ExoLauncher.SaveConsoleProfile(ExoLauncher.ConsolePreference(settings), SelectedConsole); }
+            catch (Exception e) { Error("Could not save the console profile. " + e.Message); }
+        };
+        tip.SetToolTip(ConsoleProfile, ExoLauncher.ConsoleHelp);
+        Controls.Add(ConsoleProfile);
+        ConsoleNote.Text = "F1 settings persist; console choice adapts output.";
+        ConsoleNote.SetBounds(28, 177, 398, 23);
+        ConsoleNote.ForeColor = Color.FromArgb(180, 192, 185);
+        ConsoleNote.Font = new Font("Segoe UI", 9);
+        tip.SetToolTip(ConsoleNote, ExoLauncher.ConsoleHelp);
+        Controls.Add(ConsoleNote);
         Movies.Text = "Skip prerecorded movies";
         Movies.AutoSize = true;
-        Movies.Location = new Point(28, 153);
+        Movies.Location = new Point(28, 204);
+        Movies.TabIndex = 4;
         Movies.Checked = ExoLauncher.ReadMovies(settings);
         Movies.CheckedChanged += delegate
         {
@@ -273,11 +643,12 @@ internal sealed class LauncherWindow : Form
         };
         tip.SetToolTip(Movies, ExoLauncher.MovieHelp);
         Controls.Add(Movies);
-        Controls.Add(new Label { Text = "Use the in-game Skip prompt for story scenes.", Location = new Point(48, 181),
-            Size = new Size(380, 29), ForeColor = Color.FromArgb(180, 192, 185), Font = new Font("Segoe UI", 9) });
+        Controls.Add(new Label { Text = "Use the in-game Skip prompt for story scenes.", Location = new Point(48, 228),
+            Size = new Size(380, 23), ForeColor = Color.FromArgb(180, 192, 185), Font = new Font("Segoe UI", 9) });
         KeepWarmCache.Text = "Keep warm cache";
         KeepWarmCache.AutoSize = true;
-        KeepWarmCache.Location = new Point(28, 216);
+        KeepWarmCache.Location = new Point(28, 258);
+        KeepWarmCache.TabIndex = 5;
         string cachePreference = ExoLauncher.WarmCachePreference(settings);
         KeepWarmCache.Checked = ExoLauncher.ReadKeepWarmCache(cachePreference);
         KeepWarmCache.CheckedChanged += delegate
@@ -287,28 +658,31 @@ internal sealed class LauncherWindow : Form
         };
         tip.SetToolTip(KeepWarmCache, "Reuse a verified warmup on later launches. Missing or incompatible data is prepared again. Warm shaders always checks for new pipelines.");
         Controls.Add(KeepWarmCache);
-        Controls.Add(new Label { Text = "Reuse prepared shaders on later launches.", Location = new Point(48, 244),
-            Size = new Size(380, 29), ForeColor = Color.FromArgb(180, 192, 185), Font = new Font("Segoe UI", 9) });
-        ConfigureButton(FolderButton, "Change game folder", new Rectangle(28, 279, 398, 32), false);
+        Controls.Add(new Label { Text = "Reuse prepared shaders on later launches.", Location = new Point(48, 282),
+            Size = new Size(380, 23), ForeColor = Color.FromArgb(180, 192, 185), Font = new Font("Segoe UI", 9) });
+        ConfigureButton(FolderButton, "Change game folder", new Rectangle(28, 314, 398, 32), false);
+        FolderButton.TabIndex = 6;
         FolderButton.Font = new Font("Segoe UI", 9);
         FolderButton.Click += delegate { ChooseGameFolder(); };
         UpdateFolderButton();
-        status.SetBounds(28, 327, 398, 56);
+        status.SetBounds(28, 359, 398, 56);
         status.ForeColor = Color.FromArgb(213, 228, 216);
         status.AutoEllipsis = true;
         Controls.Add(status);
         CrashReportLink.Text = "Open crash report";
         CrashReportLink.AccessibleName = "Open EXO crash report";
+        CrashReportLink.TabIndex = 7;
         CrashReportLink.AutoSize = true;
-        CrashReportLink.Location = new Point(28, 385);
+        CrashReportLink.Location = new Point(28, 417);
         CrashReportLink.LinkColor = CrashReportLink.VisitedLinkColor = ExoLauncher.Green;
         CrashReportLink.ActiveLinkColor = ExoLauncher.TextColor;
         CrashReportLink.Visible = CrashReportLink.Enabled = false;
         CrashReportLink.LinkClicked += delegate { OpenCrashReport(); };
         Controls.Add(CrashReportLink);
-        ConfigureButton(FluxerButton, ExoLauncher.FluxerText, new Rectangle(28, 391, 398, 40), false);
-        FluxerButton.Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold);
+        ConfigureButton(FluxerButton, ExoLauncher.FluxerText, new Rectangle(28, 423, 398, 40), false);
+        FluxerButton.Font = new Font("Segoe UI Semibold", 11, FontStyle.Regular);
         FluxerButton.AccessibleName = ExoLauncher.FluxerText;
+        FluxerButton.TabIndex = 8;
         FluxerButton.Visible = FluxerButton.Enabled = false;
         FluxerButton.Click += delegate
         {
@@ -316,9 +690,9 @@ internal sealed class LauncherWindow : Form
             SetFluxer(false);
             openFluxerGeneration = readiness.Request();
         };
-        credits = new LinkLabel { Text = "Credits and third-party software", AutoSize = true, Location = new Point(28, 392),
+        credits = new LinkLabel { Text = "Credits and third-party software", AutoSize = true, Location = new Point(28, 424),
             LinkColor = ExoLauncher.Green, ActiveLinkColor = ExoLauncher.TextColor, VisitedLinkColor = ExoLauncher.Green,
-            AccessibleName = "EXO credits and third-party software" };
+            AccessibleName = "EXO credits and third-party software", TabIndex = 9 };
         credits.LinkClicked += delegate { ShowCredits(); };
         Controls.Add(credits);
         warmTimer.Interval = 350;
@@ -330,6 +704,70 @@ internal sealed class LauncherWindow : Form
                 BeginInvoke((MethodInvoker)delegate { if (!IsDisposed) ChooseGameFolder(); });
         };
         Activated += delegate { if (readiness != null) RequestReadiness(); };
+        glassReady = true;
+        ApplyGlassPalette();
+    }
+    internal void PaintGlassBackground(Graphics g)
+    {
+        if (SystemInformation.HighContrast)
+        { using (var brush = new SolidBrush(SystemColors.Window)) g.FillRectangle(brush, ClientRectangle); return; }
+        if (ClientSize.Width < 1 || ClientSize.Height < 1) return;
+        if (glassBackground == null || glassBackground.Size != ClientSize || Math.Abs(glassBackground.HorizontalResolution - g.DpiX) > .1f)
+        {
+            ResetGlassBackground();
+            glassBackground = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb);
+            glassBackground.SetResolution(g.DpiX, g.DpiY);
+            using (Graphics artwork = Graphics.FromImage(glassBackground))
+                LauncherGlass.Backdrop(artwork, ClientSize, ClientSize.Width / 454f, status.Text.Length != 0, credits == null ? 0 : credits.Top);
+        }
+        g.DrawImageUnscaled(glassBackground, 0, 0);
+    }
+    private void ResetGlassBackground()
+    { if (glassBackground != null) { glassBackground.Dispose(); glassBackground = null; } }
+    private void ApplyGlassPalette()
+    {
+        bool contrast = SystemInformation.HighContrast;
+        BackColor = contrast ? SystemColors.Window : ExoLauncher.Back;
+        ForeColor = contrast ? SystemColors.WindowText : ExoLauncher.TextColor;
+        foreach (Control control in Controls)
+        {
+            var button = control as GlassButton;
+            var link = control as LinkLabel;
+            if (button != null)
+            {
+                button.FlatStyle = contrast ? FlatStyle.Standard : FlatStyle.Flat;
+                button.BackColor = contrast ? SystemColors.Control : Color.Transparent;
+                button.ForeColor = contrast ? SystemColors.ControlText : button.Primary ? LauncherGlass.Ink : ExoLauncher.TextColor;
+                button.UseVisualStyleBackColor = contrast;
+            }
+            else if (control is ComboBox)
+            { control.BackColor = contrast ? SystemColors.Window : Color.FromArgb(28, 45, 59); control.ForeColor = ForeColor; }
+            else
+            {
+                control.BackColor = Color.Transparent;
+                control.ForeColor = contrast ? SystemColors.WindowText : control.Font.SizeInPoints < Font.SizeInPoints ? LauncherGlass.Muted : ExoLauncher.TextColor;
+                if (link != null)
+                {
+                    link.LinkColor = link.VisitedLinkColor = contrast ? SystemColors.HotTrack : ExoLauncher.Green;
+                    link.ActiveLinkColor = contrast ? SystemColors.Highlight : ExoLauncher.TextColor;
+                }
+            }
+        }
+        ResetGlassBackground();
+        LauncherGlass.Frame(this);
+        Invalidate(true);
+    }
+    protected override void OnPaintBackground(PaintEventArgs e)
+    { if (!glassReady || SystemInformation.HighContrast) base.OnPaintBackground(e); else PaintGlassBackground(e.Graphics); }
+    protected override void OnSizeChanged(EventArgs e) { ResetGlassBackground(); base.OnSizeChanged(e); }
+    protected override void OnSystemColorsChanged(EventArgs e) { base.OnSystemColorsChanged(e); if (glassReady) ApplyGlassPalette(); }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); LauncherGlass.Frame(this); }
+    protected override void OnActivated(EventArgs e) { base.OnActivated(e); LauncherGlass.Frame(this); }
+    protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); LauncherGlass.Frame(this); }
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (glassReady && (m.Msg == 0x001A || m.Msg == 0x031A)) ApplyGlassPalette();
     }
     private void SetFluxer(bool ready)
     {
@@ -344,10 +782,12 @@ internal sealed class LauncherWindow : Form
         {
             float scale = graphics.DpiY / 96f;
             int extra = reportAvailable ? 26 : 0;
-            ClientSize = new Size(ClientSize.Width, (int)Math.Round(((FluxerButton.Visible ? 479 : 424) + extra) * scale));
-            FluxerButton.Top = (int)Math.Round((391 + extra) * scale);
-            credits.Top = (int)Math.Round(((FluxerButton.Visible ? 447 : 392) + extra) * scale);
+            ClientSize = new Size(ClientSize.Width, (int)Math.Round(((FluxerButton.Visible ? 511 : 456) + extra) * scale));
+            FluxerButton.Top = (int)Math.Round((423 + extra) * scale);
+            credits.Top = (int)Math.Round(((FluxerButton.Visible ? 479 : 424) + extra) * scale);
         }
+        ResetGlassBackground();
+        Invalidate(true);
     }
     internal void OpenCrashReport()
     {
@@ -478,7 +918,7 @@ internal sealed class LauncherWindow : Form
                 throw new FileNotFoundException("Setup is missing. Extract the entire launcher ZIP into a new folder.");
             var job = new LauncherSetup(root, selected);
             setup = job;
-            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = false;
+            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = ConsoleProfile.Enabled = FolderButton.Enabled = false;
             SetStatus("Checking your game folder and bundled launcher files...");
             job.Start(delegate(int code, string message)
             {
@@ -489,7 +929,7 @@ internal sealed class LauncherWindow : Form
         catch (Exception e)
         {
             if (setup != null) { setup.Dispose(); setup = null; }
-            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = true;
+            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = ConsoleProfile.Enabled = FolderButton.Enabled = true;
             SetStatus(e.Message); RequestReadiness();
         }
     }
@@ -497,7 +937,7 @@ internal sealed class LauncherWindow : Form
     {
         if (IsDisposed || setup != job) return;
         setup = null; job.Dispose(); ++SetupCompletions;
-        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = true;
+        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = ConsoleProfile.Enabled = FolderButton.Enabled = true;
         UpdateFolderButton();
         if (code == 0)
         {
@@ -541,10 +981,11 @@ internal sealed class LauncherWindow : Form
     private void ConfigureButton(Button button, string text, Rectangle bounds, bool primary)
     {
         button.Text = text;
+        ((GlassButton)button).Primary = primary;
         button.Bounds = bounds;
         button.FlatStyle = FlatStyle.Flat;
         button.UseVisualStyleBackColor = false;
-        button.Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold);
+        button.Font = new Font("Segoe UI Semibold", 12, FontStyle.Regular);
         button.BackColor = primary ? ExoLauncher.Green : Color.FromArgb(38, 48, 42);
         button.ForeColor = primary ? Color.FromArgb(15, 41, 25) : ExoLauncher.TextColor;
         button.FlatAppearance.BorderColor = primary ? ExoLauncher.Green : Color.FromArgb(85, 104, 91);
@@ -558,8 +999,10 @@ internal sealed class LauncherWindow : Form
     }
     private void SetStatus(string text)
     {
+        bool hadText = status.Text.Length != 0;
         status.Text = text;
         tip.SetToolTip(status, text);
+        if (hadText != (status.Text.Length != 0)) { ResetGlassBackground(); Invalidate(true); }
     }
     private void BeginWarmProgress()
     {
@@ -624,9 +1067,9 @@ internal sealed class LauncherWindow : Form
                 LayoutFooter();
             }
             Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile, KeepWarmCache.Checked,
-                warming ? null : playReport, warming ? null : playPointer);
+                warming ? null : playReport, warming ? null : playPointer, SelectedConsole);
             command = started;
-            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = false;
+            PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = ConsoleProfile.Enabled = FolderButton.Enabled = false;
             SetStatus(warming ? "Reading the recorded shader cache..." : "Starting EXO Renderer...");
             command.Exited += delegate
             {
@@ -663,13 +1106,14 @@ internal sealed class LauncherWindow : Form
     private void Finished()
     {
         if (command != null) { command.Dispose(); command = null; }
-        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = true;
+        PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = ConsoleProfile.Enabled = FolderButton.Enabled = true;
         EndWarmProgress();
     }
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
+            ResetGlassBackground();
             if (readiness != null) { readiness.Dispose(); readiness = null; }
             if (setup != null) { setup.Dispose(); setup = null; }
             EndWarmProgress();
@@ -1087,7 +1531,7 @@ internal static class LauncherCheck
             File.WriteAllText("qa.finished", "wrapper completed after launcher exit");
             return 0;
         }
-        if (args.Length != 3 || args[0] != "--qa-dispatch") return 2;
+        if (args.Length != 4 || args[0] != "--qa-dispatch" || !ExoLauncher.ValidConsoleProfile(args[3])) return 2;
         using (var w = new LauncherWindow(ExoLauncher.Root, Path.Combine(ExoLauncher.Root,"pref.txt"), true))
         {
             w.StartPosition = FormStartPosition.Manual;
@@ -1098,24 +1542,27 @@ internal static class LauncherCheck
             Application.DoEvents();
             w.Movies.Checked = args[2] == "1";
             w.KeepWarmCache.Checked = args[2] == "1";
+            w.ConsoleProfile.SelectedIndex = args[3] == "series-x" ? 1 : 0;
             if (args[1] == "play") w.PlayButton.PerformClick();
             else if (args[1] == "warm") w.WarmButton.PerformClick(); else return 3;
-            Require(!w.PlayButton.Enabled && !w.WarmButton.Enabled, "buttons did not dispatch");
+            Require(!w.PlayButton.Enabled && !w.WarmButton.Enabled && !w.ConsoleProfile.Enabled, "launch controls did not lock during dispatch");
             w.Close();
         }
         return 0;
     }
-    private static void Exercise(string folder, string name, bool skip, List<string> checks)
+    private static void Exercise(string folder, string name, bool skip, List<string> checks, string consoleProfile = "series-s")
     {
         foreach (string f in new[]{"qa.release","qa.finished","qa.started","qa.cwd"}) if (File.Exists(Path.Combine(folder,f))) File.Delete(Path.Combine(folder,f));
         string exe = Path.Combine(folder,"EXO Launcher.exe");
-        var info = new ProcessStartInfo(exe, "--qa-dispatch " + name + " " + (skip ? "1" : "0"));
+        var info = new ProcessStartInfo(exe, "--qa-dispatch " + name + " " + (skip ? "1" : "0") + " " + consoleProfile);
         info.WorkingDirectory = folder;
         info.UseShellExecute = false;
         info.CreateNoWindow = true;
         info.EnvironmentVariables["EXO_SKIP_PRERECORDED"] = "inherited";
         info.EnvironmentVariables["EXO_CONFIG"] = "fixture-profile";
         info.EnvironmentVariables["EXO_KEEP_WARM_CACHE"] = "inherited";
+        info.EnvironmentVariables["VICTORY_CONSOLE"] = consoleProfile == "series-s" ? "series-x" : "series-s";
+        info.EnvironmentVariables["EXO_CONSOLE_PROFILE"] = "invalid-inherited-profile";
         using (var p = Process.Start(info))
         {
             Require(p.WaitForExit(12000) && p.ExitCode == 0, "fixture GUI failed: "+name);
@@ -1124,13 +1571,15 @@ internal static class LauncherCheck
         WaitFile(started);
         var words=File.ReadAllLines(started);
         string value=name=="warm" ? "inherited" : (skip ? "1" : "0");
-        Require(words.Length==4 && words[0]==name && words[1]==value && words[2]=="fixture-profile" && words[3]==(skip ? "1" : "0"),"child environment and explicit warm-cache preference");
+        Require(words.Length==6 && words[0]==name && words[1]==value && words[2]=="fixture-profile" && words[3]==(skip ? "1" : "0") &&
+            words[4]==consoleProfile && words[5]==consoleProfile,"child environment, selected console and explicit warm-cache preference");
         Require(File.ReadAllText(Path.Combine(folder,"qa.cwd")).Trim().Equals(folder,StringComparison.OrdinalIgnoreCase),"child working directory");
         Require(!File.Exists(Path.Combine(folder,"qa.finished")),"child unexpectedly ended");
         File.WriteAllText(Path.Combine(folder,"qa.release"),"1");
         WaitFile(Path.Combine(folder,"qa.finished"));
         Require(ExoLauncher.ReadMovies(Path.Combine(folder,"pref.txt"))==skip,"preference reload");
-        checks.Add(name+" with movie option "+(skip?"1":"0")+", inherited profile, spaced directory and child completion after GUI exit");
+        Require(ExoLauncher.ReadConsoleProfile(ExoLauncher.ConsolePreference(Path.Combine(folder,"pref.txt")))==consoleProfile,"console preference reload");
+        checks.Add(name+" with "+consoleProfile+", movie option "+(skip?"1":"0")+", inherited profile, spaced directory and child completion after GUI exit");
     }
     private static void PumpUntil(Func<bool> condition, string message)
     {
@@ -1328,7 +1777,7 @@ internal static class LauncherCheck
                 Trace("FOLDER first setup clicking");
                 win.FolderButton.PerformClick();
                 Trace("FOLDER first setup clicked; busy=" + win.SetupBusy);
-                Require(win.SetupBusy && !win.PlayButton.Enabled && !win.FolderButton.Enabled, "Setup did not run as an owned background operation.");
+                Require(win.SetupBusy && !win.PlayButton.Enabled && !win.FolderButton.Enabled && !win.ConsoleProfile.Enabled, "Setup did not run as an owned background operation with profile controls locked.");
                 PumpUntil(delegate { return !win.SetupBusy && win.FluxerButton.Visible; }, "Real setup did not persist and validate the first selected folder.");
                 Require(ExoLauncher.SavedGame(package) == game && File.ReadAllText(stamp).Trim() == Hash(Path.Combine(package, "Components", "manifest.json")),
                     "Normal Setup did not persist the explicit folder and matching stamp.");
@@ -1490,7 +1939,7 @@ internal static class LauncherCheck
             ExerciseWatcherClose(folder, checks);
             foreach (string name in new[]{"play","warm"})
                 File.WriteAllLines(Path.Combine(folder,name=="play"?ExoLauncher.Play:ExoLauncher.Warm),new[]{
-                    "@echo off","cd > qa.cwd",">qa.staging echo "+name,">>qa.staging echo %EXO_SKIP_PRERECORDED%",">>qa.staging echo %EXO_CONFIG%",">>qa.staging echo %EXO_KEEP_WARM_CACHE%","move /y qa.staging qa.started >nul","\".\\EXO Launcher.exe\" --qa-finish","exit /b %errorlevel%"
+                    "@echo off","cd > qa.cwd",">qa.staging echo "+name,">>qa.staging echo %EXO_SKIP_PRERECORDED%",">>qa.staging echo %EXO_CONFIG%",">>qa.staging echo %EXO_KEEP_WARM_CACHE%",">>qa.staging echo %VICTORY_CONSOLE%",">>qa.staging echo %EXO_CONSOLE_PROFILE%","move /y qa.staging qa.started >nul","\".\\EXO Launcher.exe\" --qa-finish","exit /b %errorlevel%"
                 });
             string prefs=Path.Combine(folder,"pref.txt");
             Require(ExoLauncher.ReadMovies(prefs),"default movie setting");
@@ -1510,6 +1959,28 @@ internal static class LauncherCheck
             Require(!ExoLauncher.ReadKeepWarmCache(cachePrefs),"corrupt warm preference must not enable reuse");
             ExoLauncher.SaveMovies(cachePrefs,false);
             checks.Add("warm-cache reuse is opt in, persists both states, and fails closed on an invalid preference");
+            string consolePrefs=ExoLauncher.ConsolePreference(prefs);
+            Require(ExoLauncher.ReadConsoleProfile(consolePrefs)=="series-s","new console preference must default to Series S");
+            string movieBefore=File.ReadAllText(prefs), cacheBefore=File.ReadAllText(cachePrefs);
+            ExoLauncher.SaveConsoleProfile(consolePrefs,"series-x");
+            using (var reopened=new LauncherWindow(folder,prefs,true))
+            {
+                Require(reopened.SelectedConsole=="series-x" && reopened.ConsoleProfile.Items.Count==2 &&
+                    reopened.ConsoleProfile.DropDownStyle==ComboBoxStyle.DropDownList &&
+                    reopened.ConsoleProfile.AccessibleName=="Xbox console profile","Series X persistence and accessible two-choice selector");
+                reopened.ConsoleProfile.SelectedIndex=0;
+                Require(ExoLauncher.ReadConsoleProfile(consolePrefs)=="series-s","Series S selection did not persist");
+                reopened.ConsoleProfile.SelectedIndex=1;
+                Require(ExoLauncher.ReadConsoleProfile(consolePrefs)=="series-x","Series X selection did not persist");
+            }
+            Require(File.ReadAllText(prefs)==movieBefore && File.ReadAllText(cachePrefs)==cacheBefore,"console selection changed another preference");
+            File.WriteAllText(consolePrefs,"not-a-console");
+            using (var fallback=new LauncherWindow(folder,prefs,true)) Require(fallback.SelectedConsole=="series-s","invalid console preference fallback");
+            Require(File.ReadAllText(consolePrefs)=="not-a-console","reading an invalid preference rewrote it");
+            File.WriteAllText(consolePrefs,new string('x',64));
+            Require(ExoLauncher.ReadConsoleProfile(consolePrefs)=="series-s","oversized console preference fallback");
+            ExoLauncher.SaveConsoleProfile(consolePrefs,"series-s");
+            checks.Add("console selector defaults to Series S, persists either choice atomically, rejects invalid saved values and preserves other preferences");
             using (var win=new LauncherWindow(folder,prefs,true))
             {
                 win.StartPosition=FormStartPosition.Manual;
@@ -1518,7 +1989,11 @@ internal static class LauncherCheck
                 win.Opacity=0;
                 win.Show();
                 Application.DoEvents();
-                Require(win.PlayButton.Right<win.WarmButton.Left && win.WarmButton.Right<=win.ClientSize.Width && win.Movies.Bottom<win.KeepWarmCache.Top && win.KeepWarmCache.Bottom<win.FolderButton.Top && win.FolderButton.Bottom<win.ClientSize.Height,"control bounds");
+                Require(win.PlayButton.Right<win.WarmButton.Left && win.WarmButton.Right<=win.ClientSize.Width &&
+                    win.WarmButton.Bottom<win.ConsoleProfile.Top && win.ConsoleProfile.Bottom<win.ConsoleNote.Top &&
+                    win.ConsoleNote.Bottom<win.Movies.Top && win.Movies.Bottom<win.KeepWarmCache.Top &&
+                    win.KeepWarmCache.Bottom<win.FolderButton.Top && win.FolderButton.Bottom<win.ClientSize.Height &&
+                    TextRenderer.MeasureText(win.ConsoleNote.Text,win.ConsoleNote.Font).Width<=win.ConsoleNote.Width,"control bounds and profile note visibility");
                 using (var bmp=new Bitmap(win.Width,win.Height))
                 {
                     win.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));
@@ -1530,6 +2005,8 @@ internal static class LauncherCheck
             Exercise(folder,"play",false,checks);
             Exercise(folder,"play",true,checks);
             Exercise(folder,"warm",true,checks);
+            Exercise(folder,"play",true,checks,"series-x");
+            Exercise(folder,"warm",true,checks,"series-x");
             File.WriteAllText(Path.Combine(folder, ExoLauncher.Play), "@echo off\r\nexit /b 37\r\n");
             using (var win = new LauncherWindow(folder, prefs, true))
             {
@@ -1545,7 +2022,7 @@ internal static class LauncherCheck
                     Application.DoEvents();
                     Thread.Sleep(15);
                 }
-                Require(win.PlayButton.Enabled && win.WarmButton.Enabled && win.StatusText.Contains("code 37"),
+                Require(win.PlayButton.Enabled && win.WarmButton.Enabled && win.ConsoleProfile.Enabled && win.StatusText.Contains("code 37"),
                         "wrapper exit code was not shown");
             }
             checks.Add("the launcher shows a nonzero wrapper exit code and re-enables the controls");
@@ -1600,7 +2077,7 @@ internal static class LauncherCheck
                     Application.DoEvents();
                     Thread.Sleep(15);
                 }
-                Require(win.StatusText.Contains("40 / 80") && !win.WarmButton.Enabled, "live worker counts were not visible");
+                Require(win.StatusText.Contains("40 / 80") && !win.WarmButton.Enabled && !win.ConsoleProfile.Enabled, "live worker counts or locked profile control were not visible");
                 File.WriteAllText(Path.Combine(folder, "qa.release"), "1");
                 timer.Restart();
                 while (!win.WarmButton.Enabled && timer.ElapsedMilliseconds < 10000)
@@ -1608,7 +2085,7 @@ internal static class LauncherCheck
                     Application.DoEvents();
                     Thread.Sleep(15);
                 }
-                Require(win.WarmButton.Enabled && win.PlayButton.Enabled && win.StatusText.Contains("80 built, 12 already cached"),
+                Require(win.WarmButton.Enabled && win.PlayButton.Enabled && win.ConsoleProfile.Enabled && win.StatusText.Contains("80 built, 12 already cached"),
                         "the final shader counts were not retained");
                 win.Movies.Checked = !win.Movies.Checked;
                 Require(win.StatusText.Contains("80 built"), "changing movie preferences cleared the warm result");

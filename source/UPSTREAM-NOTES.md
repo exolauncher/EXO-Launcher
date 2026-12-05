@@ -45,3 +45,11 @@ No blanket DLL swap is justified by this review. A backend change needs separate
 
 Retain attribution and corresponding source for imported code, and assess vendor binary terms separately. Source review and synthetic checks do not replace final gameplay qualification.
 
+
+
+## 1.0.4 narrow native Windows adaptations
+
+- Darner `7a6fb1df4287270807586ab5d1eaebcba7c265dd`: guarded pixel quad reads recognize helper lanes. EXO retains ordinary-inactive fallback, adds the corresponding cache-key switch and hardware regression cases. https://github.com/tyr0nsur/Darner/commit/7a6fb1df4287270807586ab5d1eaebcba7c265dd
+- Darner `083918931eba6337bc6df3d6517df0ce32a9a97d`: exact streamed alias completion notifications, adapted to EXO's current guard/remap implementation. No replacement memory backend was imported. https://github.com/tyr0nsur/Darner/commit/083918931eba6337bc6df3d6517df0ce32a9a97d
+
+Both source adaptations are GPL-3.0-or-later; existing project notices and license remain. They identify concrete correctness fixes, not proof that every broad water shading issue or visible loading event shares the same cause. The current runtime QA record describes measured results.

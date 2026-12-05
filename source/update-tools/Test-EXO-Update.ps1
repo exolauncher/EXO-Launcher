@@ -121,13 +121,13 @@ try {
     Assert ($run.exit_code -eq 0 -and $run.output -match 'already contains the exact') ('Idempotent update failed: '+$run.output)
     Assert ((Snapshot $target) -ceq $before) 'An already-updated target was modified.'
     Assert (@(Backups $target).Count -eq 1) 'An idempotent run created another backup operation.'
-    $checks.Add('Already-applied .6 is accepted without file changes or another backup.')
+    $checks.Add('Already-applied 1.0.4 is accepted without file changes or another backup.')
 
     $target = New-Fixture 'modified-base'
     [IO.File]::AppendAllText((Join-Path $target 'EXO-Launcher/Compatibility/Play-Profile.cmd'),"`r`nREM private modification`r`n",$utf8)
     $before = Snapshot $target
     $run = Run-Update 'modified-base' $target
-    Assert ($run.exit_code -ne 0 -and $run.output -match 'required .5/.6 product/support base|Modified or unsupported base') ('Modified base was not refused: '+$run.output)
+    Assert ($run.exit_code -ne 0 -and $run.output -match 'required 1.0.3/1.0.4 product/support base|Modified or unsupported base') ('Modified base was not refused: '+$run.output)
     Assert ((Snapshot $target) -ceq $before) 'Refusing a modified base changed target files.'
     Assert (@(Backups $target).Count -eq 0) 'Modified base refusal created an operation.'
     $checks.Add('A locally modified support file is refused before backup or product-file mutation.')
@@ -141,7 +141,7 @@ try {
         [IO.File]::AppendAllText((Join-Path $target $relative),'modified native fixture bytes',$utf8)
         $before = Snapshot $target
         $run = Run-Update $case $target
-        Assert ($run.exit_code -ne 0 -and $run.output -match 'required .5/.6 product/support base|Modified or unsupported base') ('Modified native base was not refused: '+$run.output)
+        Assert ($run.exit_code -ne 0 -and $run.output -match 'required 1.0.3/1.0.4 product/support base|Modified or unsupported base') ('Modified native base was not refused: '+$run.output)
         Assert ((Snapshot $target) -ceq $before) ('Native-base refusal changed target files: '+$relative)
         Assert (@(Backups $target).Count -eq 0) ('Native-base refusal created an operation: '+$relative)
         $checks.Add('A modified '+$relative+' is refused before backup or product-file mutation.')

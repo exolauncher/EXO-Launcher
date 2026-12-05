@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "version": "2026.12.04.6",
+  "scope": "Reviewed launcher/support changes and matching renderer/coordinator pair; entry and other runtime dependencies preserved",
+  "status": "qualified for bounded runtime route",
+  "validation": true,
+  "validation_status": "Qualified for the observed GUI Play, Enter, rendered story, brief boat control and normal-close route; long-term stability and performance remain unverified",
+  "diagnostic_fixture_checks": 13,
+  "gui_fixture_checks": 25,
+  "default_profile_fixture_cases": 7,
+  "fps_improvement_claimed": false,
+  "universal_access_violation_fix_claimed": false,
+  "entry_sha256": "4fc367b0f909a4cce9f0931af49a3002b218d22d75b3e6526e7de60787a20fed",
+  "launcher_sha256": "56c403817f50bc6657a19f5305fcca0ca0728047e74659d9fbce0172258b32e4",
+  "runtime_evidence_status": "Exact new pair/defaults completed actual GUI Play, Enter, rendered story, brief boat forward control and cooperative native exit 0",
+  "in_engine_cinematic_observed": true,
+  "gui_play_cache_reuse_observed": true,
+  "controllable_gameplay_verified": true,
+  "runtime_qa_guard_shipped": false,
+  "completed_runtime_checks": [
+    {
+      "run": "05b",
+      "native_exit_code": 0,
+      "stop_reason": "QA time limit; cooperative title close"
+    },
+    {
+      "run": "06",
+      "native_exit_code": 0,
+      "stop_reason": "QA available-system-commit guard; cooperative title close"
+    },
+    {
+      "run": "11",
+      "runtime_pair": "2026.12.04.6 reviewed native pair",
+      "route": "Fresh QA installation preparation only; Enter/gameplay not reached",
+      "operator_aborted_preparation": true,
+      "shader_built": 1560,
+      "shader_failed": 0,
+      "shader_declined": 0,
+      "shader_quarantined": 0,
+      "qa_stop_hex": "0xE0000011",
+      "gui_exit_code": 0,
+      "harness_exit_code": 0,
+      "worker_ended_without_forced_termination": true,
+      "manual_cache_file_changes": false,
+      "gameplay_qualification": false
+    },
+    {
+      "run": "12",
+      "runtime_pair": "2026.12.04.6 reviewed native pair",
+      "route": "Actual GUI Play at the intended installation path; production defaults; Enter; rendered story; boat mission; brief forward control; requested normal close",
+      "in_engine_cinematic_visually_observed": true,
+      "controllable_gameplay_verified": true,
+      "control_scope": "Guarded W input with F1 overlay closed; visible forward acceleration and wake",
+      "control_input_seconds": 2.016,
+      "shader_built": 2,
+      "shader_cached": 3700,
+      "shader_failed": 0,
+      "shader_declined": 0,
+      "shader_quarantined": 0,
+      "missing_recipes": 317,
+      "harness_duration_seconds_including_preparation_and_menu": 866.52,
+      "stop_reason": "Operator-requested cooperative close after bounded route check",
+      "native_exit_code": 0,
+      "native_exit_hex": "0x00000000",
+      "native_exit_classification": "normal exit",
+      "native_exit_evidence": "Actual Run-Play session after renderer cleanup",
+      "native_runtime_started": true,
+      "native_exit_utc": "2026-12-05T03:09:49.4519231Z",
+      "harness_completed_utc": "2026-12-05T03:09:46.365Z",
+      "gui_exit_code": 0,
+      "forced_process_termination": false,
+      "shared_cache_preserved": true,
+      "inherited_console_override": false,
+      "inherited_streamline_present_override": false
+    }
+  ],
+  "controllable_gameplay_scope": "Brief boat forward acceleration/wake after guarded 2.016-second W input; sustained control remains unverified",
+  "long_term_stability_verified": false,
+  "updater_fixture_planned_cases": 9,
+  "updater_fixture_result_location": "Separate release asset receipt bound to exact installer and update-manifest hashes",
+  "remaining_runtime_components_preserved": true,
+  "reported_access_violation_reproduced": false,
+  "reported_access_violation_cause_established": false,
+  "updated_native_products": {
+    "EXO-Runtime/EXO-Renderer.exe": {
+      "old": {
+        "bytes": 16140800,
+        "sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea"
+      },
+      "new": {
+        "bytes": 16140800,
+        "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
+      }
+    },
+    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
+      "old": {
+        "bytes": 4122112,
+        "sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"
+      },
+      "new": {
+        "bytes": 4123136,
+        "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
+      }
+    }
+  }
+}

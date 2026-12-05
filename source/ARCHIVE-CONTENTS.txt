@@ -1,1 +1,3 @@
-Editable launcher GUI and entry source; package support scripts; fixture tests; exact updater and builder source; finalization tools; licenses; complete public stable/warm native source variants with inventories, reviewed patch, rebuild adapter, retained historical recipe and source-to-product provenance. No compiled products, game data, saves, prepared cache or private session evidence.
+EXO Launcher 1.0.4 / 2026.12.05.1 editable source candidate
+
+Includes GUI/support/update source, native corresponding-source archives and build/provenance tools. Historical .6 results are separate under history. Current identities and inventories are generated only from reviewed final build inputs. No game or compiled products belong in this archive.

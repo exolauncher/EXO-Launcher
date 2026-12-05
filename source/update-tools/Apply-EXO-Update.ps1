@@ -18,16 +18,16 @@ $nativePairIdentityJson = @'
   {
     "path": "EXO-Runtime/EXO-Renderer.exe",
     "old_bytes": 16140800,
-    "old_sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea",
-    "bytes": 16140800,
-    "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
+    "old_sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3",
+    "bytes": 16146944,
+    "sha256": "dc716c28f126acd1baaa4739a6e3a9e78c846885d7c7119a57b224254995a5c9"
   },
   {
     "path": "EXO-Launcher/Warm/EXO Warm Coordinator.exe",
-    "old_bytes": 4122112,
-    "old_sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1",
-    "bytes": 4123136,
-    "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
+    "old_bytes": 4123136,
+    "old_sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8",
+    "bytes": 4112896,
+    "sha256": "20b0b9bf4dea82ad55505c7ec5d51e3e92486aad803867e7117b273076fe3de7"
   }
 ]
 '@
@@ -146,8 +146,8 @@ function Matches([string]$Path,$Record) {
     return [IO.File]::Exists($Path) -and ([IO.FileInfo]::new($Path)).Length -eq [long]$Record.bytes -and (Hash $Path) -ceq $Record.sha256
 }
 function Allowed-Update([string]$Relative) {
-    if ($Relative -in @('EXO Launcher.exe','Components/manifest.json','PACKAGE-MANIFEST.json','SHA256SUMS.txt','release.json',
-        'README.md','README-INSTALL.txt','README-PERSISTENT-CACHE.md','README-CRASH-REPORTS.md','SOURCE-README.md','RELEASE-NOTES.md',
+    if ($Relative -in @('EXO Launcher.exe','Play-Performance.cmd','Warm Shaders.cmd','Components/manifest.json','PACKAGE-MANIFEST.json','SHA256SUMS.txt','release.json',
+        'README.md','README-INSTALL.txt','README-PERSISTENT-CACHE.md','README-CRASH-REPORTS.md','SOURCE-README.md','RELEASE-NOTES.md','THIRD-PARTY-NOTICES.txt',
         'EXO-Runtime/EXO-Renderer.exe','EXO-Launcher/Warm/EXO Warm Coordinator.exe')) { return $true }
     return $Relative -cmatch '^EXO-Launcher/Compatibility/[A-Za-z0-9-]+\.(cmd|ps1)$' -or
         $Relative -cmatch '^Tools/[A-Za-z0-9-]+\.ps1$'
@@ -194,7 +194,7 @@ try {
     $manifestPath = Join-Path $PSScriptRoot 'update-manifest.json'
     if (![IO.File]::Exists($manifestPath) -or ([IO.FileInfo]::new($manifestPath)).Length -gt 1MB) { throw 'The complete EXO update folder is required.' }
     $manifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json
-    if ($manifest.schema -ne 1 -or $manifest.base_version -cne '2026.12.04.5' -or $manifest.target_version -cne '2026.12.04.6' -or
+    if ($manifest.schema -ne 1 -or $manifest.base_version -cne '2026.12.04.6' -or $manifest.target_version -cne '2026.12.05.1' -or
         @($manifest.files).Count -lt 1 -or @($manifest.files).Count -gt 64 -or @($manifest.prerequisites).Count -lt 3) { throw 'Unsupported EXO update inventory.' }
     Assert-NativePairInventory $manifest $nativePair
     $payloadRoot = Join-Path $PSScriptRoot 'payload'
@@ -208,14 +208,14 @@ try {
     foreach ($item in $manifest.prerequisites) { Check-Record $item }
     foreach ($required in @(
         @('EXO.exe','4fc367b0f909a4cce9f0931af49a3002b218d22d75b3e6526e7de60787a20fed',6144),
-        @('EXO-Runtime/EXO-Renderer.exe','dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea',16140800),
-        @('EXO-Launcher/Warm/EXO Warm Coordinator.exe','f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1',4122112))) {
+        @('EXO-Runtime/EXO-Renderer.exe','d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3',16140800),
+        @('EXO-Launcher/Warm/EXO Warm Coordinator.exe','a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8',4123136))) {
         $requiredRecords = @($manifest.prerequisites | Where-Object { $_.path -ceq $required[0] })
         if ($requiredRecords.Count -ne 1 -or $requiredRecords[0].sha256 -cne $required[1] -or
             [long]$requiredRecords[0].bytes -ne $required[2]) { throw 'The update is missing a required accepted product identity.' }
         $native = @($nativePair | Where-Object { $_.path -ceq $required[0] })
         if ($native.Count -and ($native[0].old_sha256 -cne $required[1] -or [long]$native[0].old_bytes -ne $required[2])) {
-            throw 'The reviewed native pair differs from the accepted .5 base.'
+            throw 'The reviewed native pair differs from the accepted 1.0.3 base.'
         }
     }
     if (!$LauncherDirectory) {
@@ -243,7 +243,7 @@ try {
         $path = Safe-Path $target $item.path
         $replacement = @($manifest.files | Where-Object { $_.path -ceq $item.path })
         if (!(Matches $path $item) -and !($replacement.Count -eq 1 -and (Matches $path $replacement[0]))) {
-            throw ('This folder does not match the required .5/.6 product/support base: '+$item.path+'. No files changed.')
+            throw ('This folder does not match the required 1.0.3/1.0.4 product/support base: '+$item.path+'. No files changed.')
         }
     }
     $changes = [Collections.Generic.List[object]]::new()
@@ -260,7 +260,7 @@ try {
         }
         $changes.Add([pscustomobject]@{item=$item;destination=$path;existed=$exists;prior_sha256=$(if($exists){Hash $path}else{$null})})
     }
-    if (!$changes.Count) { Write-Output 'This folder already contains the exact EXO .6 update. No files changed.'; exit 0 }
+    if (!$changes.Count) { Write-Output 'This folder already contains the exact EXO 1.0.4 update. No files changed.'; exit 0 }
     $parent = [IO.Path]::GetDirectoryName($target)
     if (!$parent) { throw 'Choose a launcher folder below the drive root.' }
     $operation = Join-Path (Join-Path $parent 'EXO-Update-Backups') ([DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N'))
@@ -306,7 +306,7 @@ try {
         if (!(Matches $change.destination $change.item)) { throw ('Installed file verification failed: '+$change.item.path) }
     }
     Store-Receipt 'complete' 'All selected update files verified, including the reviewed renderer/coordinator pair. Personal settings, saves, cache, entry and all other runtime components were preserved.'
-    Write-Output ('EXO .6 update applied. Previous files are preserved at '+$operation)
+    Write-Output ('EXO 1.0.4 update applied. Previous files are preserved at '+$operation)
     Write-Output ('Qualification status: '+$manifest.qualification_status)
     $exitCode = 0
 } catch {

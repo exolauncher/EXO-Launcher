@@ -1,3 +1,9 @@
 # Preserve exact bytes used by source and updater hash inventories.
 source/** -text
 tools/update-2026.12.04.6/** -text
+
+# Preserve the byte-verified 1.0.4 publication materials and updater.
+tools/update-2026.12.05.1/** -text
+tools/materials/1.0.4/** -text
+tools/promote_public_release_1_0_4.py -text
+tools/test_promote_public_release_1_0_4.py -text

@@ -1,35 +1,37 @@
-# EXO Launcher 1.0.3 / build 2026.12.04.6
+# EXO Launcher 1.0.4 / build 2026.12.05.1
 
-## Startup and presentation
+This release contains a matched renderer/coordinator update based on the exact working 1.0.3 source. Qualification status and observed limits are recorded separately in `qa-summary.json` and the package's `release.json`.
 
-Fresh installations without a saved output choice now use the Series S / 1080p launch path. Saved F1 output settings keep their native priority. Explicit console selections and the inherited 1440p/render-1080p flags remain supported. The shipped personal settings file is unchanged.
+## Rendering and streamed textures
 
-The launch profile enables the renderer's existing Streamline present-bookkeeping path when `VICTORY_STREAMLINE_PRESENT` is undefined. Explicit caller values of 0 or 1 are preserved. This activates the existing integration for DLSS without changing frame-generation policy or replacing vendor DLLs.
+Guarded pixel quad reads now recognize helper lanes, preserving valid derivatives at primitive edges. Ordinary inactive neighbours retain their existing fallback. Both DPP and swizzle paths have targeted hardware fixtures, and the shader-cache identity includes `VICTORY_QUAD_HELPERS`.
 
-## Focused native change
+DirectStorage completion now reports the exact produced bytes through mapped aliases so a sampled view can be refreshed after another view receives the data. Successful short fills report their actual output; an in-place error conservatively invalidates potentially modified bytes, while failed scratch fills do not publish untouched destinations. EXO's existing memory backend, upload queue and stable/warm differences are retained.
 
-Large new upload-buffer requests above 128 MiB round to 32 MiB increments using checked arithmetic. Requests at or below 128 MiB retain the existing minimum and power-of-two behavior. Spare-buffer lookup, retention limits, copy completion and release behavior are unchanged. The renderer and its preparation coordinator are rebuilt and distributed as a matching, hash-bound pair.
+The standard launch profile now enables the renderer's corrected wave32 water-lighting path by default. An explicit inherited `VICTORY_WATER_LIGHT=0` or `1` remains respected. This setting is read when the renderer starts; changing the F1 switch during a session does not provide a valid before/after comparison.
 
-The smaller capacity for some large requests follows directly from this rounding rule. It is not a measured game-memory saving or a universal explanation for the reported access violation. For source, provenance and the retained upstream research, see the matching editable source archive and `UPSTREAM-NOTES.md` in that archive.
+These changes address concrete renderer defects. The targeted GPU checks pass, and an actual Series S run reached rendered story and boat scenes and exited normally. Streaming continues during play; no universal elimination of pop-in or frame-time improvement is asserted. See the supplied runtime record for the inspected camera views, settings changes and remaining comparison limits.
 
-## Crash reports
+## Launcher and compatibility
 
-Play preserves per-session console, renderer, diagnostic and preparation logs. The launcher shows both signed and hexadecimal exit codes and provides **Open crash report** after failure. A reported `-1073741819` is `0xC0000005`, an access violation; that code alone does not identify the cause. Matching stage metadata distinguishes preparation failures from runtime failures.
+The GUI now offers a saved **Xbox Series S / Xbox Series X** selection for Play and Warm shaders. Series S is the default. An explicit choice aligns conflicting console/output/native-resolution fields with that profile. Changes to the persistent graphics file retain a recoverable backup; other saved graphics choices and controls are preserved. Both choices remain available, and the selector is locked only while an owned operation runs. Direct script callers without a launcher selection retain native/F1 console precedence.
 
-Bounded console capture retains the final output across rotation. Reports include the selected graphics profile, scoped selected/inherited launch settings, and memory readings at launch boundaries. Diagnostic storage failure does not block Play. In-game restarts receive fresh diagnostic sessions while explicit caller log overrides remain supported. Reports are not uploaded automatically.
+Normal Play and Warm now honor player frame-generation settings, engine choice, multiplier, frame-rate cap and other F1 options. They use a persistent graphics file, so F1 saves survive closing and restarting the game. The diagnostic temporary 60-FPS/no-frame-generation path is no longer used by the normal launcher buttons. The separate controls file remains persistent.
 
-## Source and update delivery
+The launcher no longer injects a fixed title frame rate that overrides the F1 cap. Fresh installs receive editable F1-level defaults of 60 FPS and frame generation off. Only the exact untouched legacy factory file is eligible for backup-and-migrate cleanup; customized raw overrides are not stripped. Save and restart for options that the existing renderer marks as restart-required. Available frame-generation engines and multipliers depend on its supported hardware/backend path; active frame generation is not part of the visual qualification run.
 
-The complete editable source includes the launcher, scripts, updater and fixtures; the exact stable and warm Rust source variants; the reviewed patch; retained original recipe; source inventories; and pair/provenance records. The native source receipt explicitly records the existing workspace, Clippy and native source-policy gate failures rather than treating successful focused tests or builds as a complete suite pass.
+The GUI version advances to 1.0.4's internal build. Crash-report support, persistent cache handling and personal settings remain intact. Cold shader preparation now includes the selected console and helper-lane override in its identity; warm receipts already bind both executable hashes, profile contents and all renderer overrides. Existing cache data is retained and incompatible completion receipts are not reused for the new pair.
 
-The .5-to-.6 updater verifies exact base and payload identities, stages the payload and backs up replaced files before changes. Reported failures trigger rollback. It replaces the reviewed launcher/support files and the matching native pair. Personal graphics settings, controls, game-folder selection, saves and prepared cache are preserved, as are the entry executable and other runtime dependencies. Individual replacements and rollback do not claim power-loss atomicity.
+## Glass appearance, familiar layout
 
-## Qualification result
+The launcher has a new Liquid Glass-inspired dark navy and teal appearance: softly lit panels, fine translucent-looking rims, rounded buttons and a mint primary Play action. Hover, pressed, disabled and keyboard-focus states remain distinct. All existing control positions, dimensions, order and tab order are preserved, including the console selector.
 
-The exact new renderer/coordinator pair and production defaults completed the intended-path check through actual GUI Play, the title/account-picker Enter prompt, rendered story scenes and the boat mission HUD. With the F1 overlay closed, a guarded 2.016-second W input visibly produced forward acceleration and a wake. The operator then requested a normal close; the actual Play session recorded native exit 0 / `0x00000000`, with no forced process termination.
+The appearance is painted locally, with a cached backdrop and no added animation or background rendering loop. It does not depend on desktop blur. Native-derived buttons, checkboxes and the console dropdown retain their input behavior, and high-contrast mode uses system colors and native painting. Supported Windows versions receive matching DWM frame colors and corners; other versions retain their native window frame.
 
-The harness lasted 866.52 seconds (14 minutes 26.52 seconds), including preparation, menus and scene time. This is a bounded route check, not a measurement of sustained controllable gameplay or achieved FPS. Preparation reused 3,700 recorded pipelines and built 2, with zero failed, declined or quarantined pipelines; 317 missing recipes were reported separately. Shared cache contents were preserved. The original access violation was not reproduced and its cause remains unproven.
+## Updating an existing installation
 
-The earlier runtime-11 attempt was deliberately interrupted during preparation before Enter/gameplay; it is not a crash or a completed runtime qualification. Earlier 05b/06 trials with the previous renderer remain labeled as historical in `QA-NOTES.md`.
+The updater accepts the exact 1.0.3 / 2026.12.04.6 base or an already-applied copy of this same update. It replaces the renderer and matching coordinator together with reviewed support/metadata changes, verifies staged payloads and original backups, and restores reported replacement failures. It preserves the entry executable, other runtime dependencies, settings, controls, selected game folder, saves and cache. The fresh-install settings seed is excluded from the updater payload and prerequisites. Interrupted-power recovery is not presented as an atomic whole-folder transaction.
 
-The final updater fixture covers nine owned cases; its execution result and exact installer/manifest identities are recorded separately in the release asset receipt. No achieved gameplay FPS, universal memory requirement, long-term stability or universal access-violation fix is claimed.
+## Source and attribution
+
+Both corresponding native source variants, exact inventories, release deltas, retained build recipe and supplied QA receipts are included. Test/reference `HostShader.code_table` initializers are repaired to enable the affected regression builds. The helper and alias changes adapt Darner commits `7a6fb1df4287270807586ab5d1eaebcba7c265dd` and `083918931eba6337bc6df3d6517df0ce32a9a97d` under GPL-3.0-or-later. Previous 1.0.3 provenance remains historical and recoverable.

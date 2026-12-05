@@ -1,4 +1,4 @@
-"""Bind the required launcher support files in an assembled private .6 package.
+"""Bind the required launcher support files in an assembled private 1.0.4 package.
 
 The caller assembles and reviews the complete package first. This helper only
 updates its Components/manifest.json; it never installs, launches or publishes.

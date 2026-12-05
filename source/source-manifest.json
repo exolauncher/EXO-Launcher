@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.04.6",
+  "version": "2026.12.05.1",
   "files": [
     {
       "path": ".gitignore",
@@ -9,13 +9,13 @@
     },
     {
       "path": "ARCHIVE-CONTENTS.txt",
-      "bytes": 391,
-      "sha256": "9997b3006c590b3c46e0a1fa49c5e7f3398c664ffb68b93fc1f7a2ffcce1d037"
+      "bytes": 353,
+      "sha256": "26aa56ed30ba108b190a14ebba84db9c3b6fbd38e0f6cad2f0063ca9c7bb9272"
     },
     {
       "path": "finalize_candidate.py",
-      "bytes": 18858,
-      "sha256": "1101d0f911dedcd068cbeb96bce12147cabe1f8a4829c3b68ed0d06cd1260a99"
+      "bytes": 19327,
+      "sha256": "542bc1dd06d570da7486d351abf389a6b8345d7a9be7a49d0dea15dec0b64382"
     },
     {
       "path": "gui/build-entry.cmd",
@@ -39,8 +39,8 @@
     },
     {
       "path": "gui/ExoLauncher.cs",
-      "bytes": 91495,
-      "sha256": "d7025585ee29ffbf488408de0d415aadb1134001e5b9d60155898d00dd46473d"
+      "bytes": 121532,
+      "sha256": "aa4421b075efcf475f11aa2a549a029cfac87aab135e676cf1f9607729ea2afa"
     },
     {
       "path": "history/v2026.12.04.4/ARCHIVE-CONTENTS.txt",
@@ -128,6 +128,61 @@
       "sha256": "c33e13c03adfc12772275058af965b4d966aad6c2e1b0734ef419e8123f6d391"
     },
     {
+      "path": "history/v2026.12.04.6/ARCHIVE-CONTENTS.txt",
+      "bytes": 391,
+      "sha256": "9997b3006c590b3c46e0a1fa49c5e7f3398c664ffb68b93fc1f7a2ffcce1d037"
+    },
+    {
+      "path": "history/v2026.12.04.6/package-manifest.json",
+      "bytes": 15768,
+      "sha256": "bb23cf2264144cec5454823f4d1dbe52b09d02490542864423abf51d15c9eac7"
+    },
+    {
+      "path": "history/v2026.12.04.6/package-release.json",
+      "bytes": 4557,
+      "sha256": "3c95fc924714c02b53f4877e33b206a9b5f9194e079375ba2be1793186d25fe4"
+    },
+    {
+      "path": "history/v2026.12.04.6/PUBLICATION-NOTES.md",
+      "bytes": 1830,
+      "sha256": "195917c3061e593135a6afe83c678e9c003fa5f9fa0054bd20d8e5e664d2d64c"
+    },
+    {
+      "path": "history/v2026.12.04.6/QA-NOTES.md",
+      "bytes": 10084,
+      "sha256": "616052ea7b804076ee8a5a63219f71f7f8bd30fe73b8a73a92652a48328efd35"
+    },
+    {
+      "path": "history/v2026.12.04.6/qa-summary.json",
+      "bytes": 7175,
+      "sha256": "14a53a77844cc6ee6ed41d021a8ecd841dfd2b4879a95314b84baf75eca5da27"
+    },
+    {
+      "path": "history/v2026.12.04.6/README.md",
+      "bytes": 4817,
+      "sha256": "54ca20fd8f086fc053a5a5a6eb71fd7037ed80e95e6fc7fe03142fb17d3aa77d"
+    },
+    {
+      "path": "history/v2026.12.04.6/RELEASE-NOTES.md",
+      "bytes": 4628,
+      "sha256": "d17fe95726425f56cde87721f8da2cd5b2a3998a8eaa71a488eba531af654350"
+    },
+    {
+      "path": "history/v2026.12.04.6/runtime-lineage.json",
+      "bytes": 1931,
+      "sha256": "16cb19ef2fd0a0748c18297a2b63605d2cc86537c8b67804be78b616e1c025b7"
+    },
+    {
+      "path": "history/v2026.12.04.6/SHA256SUMS.txt",
+      "bytes": 7093,
+      "sha256": "0fe2e00907cdd63036a4f914448811a68fc213b6eec28398bc244534bf5dc123"
+    },
+    {
+      "path": "history/v2026.12.04.6/source-manifest.json",
+      "bytes": 12149,
+      "sha256": "b66aa3475fba4c53a8ac929ad1c3bffbe17ca183ecb0962f2f5ba147357625d9"
+    },
+    {
       "path": "LICENSE",
       "bytes": 35149,
       "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
@@ -179,13 +234,13 @@
     },
     {
       "path": "package/EXO-Launcher/Compatibility/Play-Profile.cmd",
-      "bytes": 11231,
-      "sha256": "19cd3e4894650e800876a1247ca1b14e63c029005fd5c6fc1eebc4c76152b097"
+      "bytes": 11378,
+      "sha256": "ab100e0af757bf0d600d8b0df8095cda5c133e508fcd27b5ef409d4c80f76bf7"
     },
     {
       "path": "package/EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1",
-      "bytes": 13591,
-      "sha256": "01f5bc06ba9a42ae3a03ee644e3ee72eea0bef78c190117ef0f34ce96695e167"
+      "bytes": 13616,
+      "sha256": "cf47d75bdf90e39b14c711cfdee7a5c8236545f34db2302ecfeabe8972a680f2"
     },
     {
       "path": "package/EXO-Launcher/Compatibility/Run-Play.ps1",
@@ -209,8 +264,8 @@
     },
     {
       "path": "package/EXO-Launcher/exo-settings.txt",
-      "bytes": 277,
-      "sha256": "5ebabada87deb4bed0165c31290a73cd195cc3290764f5761f49525b46bec895"
+      "bytes": 195,
+      "sha256": "692723399e8b85ad51da110809889927055dbf3ae74b71c28e1577c9c3b2f59d"
     },
     {
       "path": "package/EXO-Launcher/Play-With-Cinematics.cmd",
@@ -219,8 +274,8 @@
     },
     {
       "path": "package/Play-Performance.cmd",
-      "bytes": 696,
-      "sha256": "cd4f855c99a1d6e7a6b4062c6d8111d8c077141ea6f2d6c514cab128e1c45bac"
+      "bytes": 674,
+      "sha256": "6f9fa360e852fdee0049355d92eba7fbfabda2759bf0531217ca49c4aa9ee597"
     },
     {
       "path": "package/Play-With-Cinematics.cmd",
@@ -234,8 +289,8 @@
     },
     {
       "path": "package/Tools/Play-Native60.ps1",
-      "bytes": 4280,
-      "sha256": "5483cc28c5f7f9d09f0d90ccc8d9ded907c66eecfa5e852c476cc13fdda95b4b"
+      "bytes": 10308,
+      "sha256": "e2479132cdf1922a5604867bbca37f6f779fbe2252bd32b7fbc505f6370a1db1"
     },
     {
       "path": "package/Tools/Setup-EXO.ps1",
@@ -244,8 +299,8 @@
     },
     {
       "path": "package/Warm Shaders.cmd",
-      "bytes": 1083,
-      "sha256": "5a99b7bd4ac10050c930082b654d0a2040482b3b6552cd04879bd4c073447736"
+      "bytes": 1050,
+      "sha256": "a86f555f81d34a979d3149960c5f0710db0f726940a09fb585008d74b741a1ce"
     },
     {
       "path": "patches/crash-reports-and-default.patch",
@@ -259,18 +314,18 @@
     },
     {
       "path": "PUBLICATION-NOTES.md",
-      "bytes": 1830,
-      "sha256": "195917c3061e593135a6afe83c678e9c003fa5f9fa0054bd20d8e5e664d2d64c"
+      "bytes": 937,
+      "sha256": "ac80dfca32aa399855ef54bbf8130b7f1cd65527eaea466fe3d6ea2b2406449f"
     },
     {
       "path": "QA-NOTES.md",
-      "bytes": 10084,
-      "sha256": "616052ea7b804076ee8a5a63219f71f7f8bd30fe73b8a73a92652a48328efd35"
+      "bytes": 9855,
+      "sha256": "712c8efe780900431bb2ca827283bf38874b202e2932fdf9186131178cf38976"
     },
     {
       "path": "qa-summary.json",
-      "bytes": 7175,
-      "sha256": "14a53a77844cc6ee6ed41d021a8ecd841dfd2b4879a95314b84baf75eca5da27"
+      "bytes": 12757,
+      "sha256": "d8e8f9c0edd2ea1fb5244fed8b5dc2397e2ee6cc1f00bc3629bbfe96eeadfb76"
     },
     {
       "path": "README-CRASH-REPORTS.md",
@@ -284,18 +339,58 @@
     },
     {
       "path": "README.md",
-      "bytes": 4817,
-      "sha256": "54ca20fd8f086fc053a5a5a6eb71fd7037ed80e95e6fc7fe03142fb17d3aa77d"
+      "bytes": 3640,
+      "sha256": "349e13bc041b42c898ac62d2f15722fdc86fcd4990201eb4b0f059e6bc550bfc"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "bytes": 4628,
-      "sha256": "d17fe95726425f56cde87721f8da2cd5b2a3998a8eaa71a488eba531af654350"
+      "bytes": 5587,
+      "sha256": "15de534919af649010a6ea481c2ee2f92d58bf3fb2b5e78f9a14c1d96c5e7a02"
+    },
+    {
+      "path": "release-tools/GUI-IDENTITY-TEMPLATE.json",
+      "bytes": 38,
+      "sha256": "8f1f14bc3695d15c073f0daa35ab959318e611720326c4d874b54cce685179d7"
+    },
+    {
+      "path": "release-tools/NATIVE-QA-TEMPLATE.json",
+      "bytes": 585,
+      "sha256": "ddc77ed96f9aa2f5cc3a8b06bd06fbad2cb4795d7584d9f5befe47181655b8b6"
+    },
+    {
+      "path": "release-tools/NATIVE-SOURCE-README.md",
+      "bytes": 4227,
+      "sha256": "cd0a69a6a5bbb2b15de9575e54e377def3c3c3692dc61c0d639fcc2f5a71ec0a"
+    },
+    {
+      "path": "release-tools/PACKAGING-PLAN.md",
+      "bytes": 8832,
+      "sha256": "04ee9af57d53b9375c17ca7e12efd7f65270a695d16ecd20184820156c42c51c"
+    },
+    {
+      "path": "release-tools/prepare_release.py",
+      "bytes": 25889,
+      "sha256": "58f5bbfb9c7f3bfc5f8266a4df3ebb6829d7732c2e2a01e92269bacbcb2f27be"
+    },
+    {
+      "path": "release-tools/RUNTIME-QA-TEMPLATE.json",
+      "bytes": 460,
+      "sha256": "bebba510d70a3cbdc12c247e6c42f189d238fb4630b647a3d1dd66ead5ee0ec9"
+    },
+    {
+      "path": "release-tools/test_prepare_release.py",
+      "bytes": 6390,
+      "sha256": "5dada6fa793ee16b41c1ce82bd0a4ecdb607f9d6a037dc794db08e46de4fed78"
     },
     {
       "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.04.6.zip",
       "bytes": 8882222,
       "sha256": "ac524c49fd3b98c6f15fc24c4d55d1d0b5c91973af1bf808b80c7787f91d399d"
+    },
+    {
+      "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.05.1.zip",
+      "bytes": 9075002,
+      "sha256": "afb052483ebb55fd5a59292df45ba0ae2ee8461e196a1722d8284bcd1f873404"
     },
     {
       "path": "Runtime-build-recipe/FuzeEXO-Source-v2026.12.03.5-performance.zip",
@@ -304,13 +399,18 @@
     },
     {
       "path": "runtime-lineage.json",
-      "bytes": 1931,
-      "sha256": "16cb19ef2fd0a0748c18297a2b63605d2cc86537c8b67804be78b616e1c025b7"
+      "bytes": 2501,
+      "sha256": "88b9f3067da5ba3b0eb583df314665b2a5005e04c8a9484bd8106bc13b8ffecc"
+    },
+    {
+      "path": "tests/Test-ConsoleProfile.ps1",
+      "bytes": 33060,
+      "sha256": "f41ae7927563c876a4666ea3d4eca41fcfa52c65af01058fc788f6215f362b38"
     },
     {
       "path": "tests/Test-DefaultProfile.ps1",
-      "bytes": 8327,
-      "sha256": "f698e60f29a6f142dde3937a62c814f0dde9db6c9a9c6810101872c64d3317b8"
+      "bytes": 12241,
+      "sha256": "7766c4917eadca32175624f644fe50f21d3def1ac9761b35e941a4fd3d75ce16"
     },
     {
       "path": "tests/Test-PersistentWarmCache.ps1",
@@ -323,34 +423,39 @@
       "sha256": "d48a1ae046fcdf88a7c7683869ed889a4b9517b38f483642b0b7c3d132d9835f"
     },
     {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "bytes": 2844,
+      "sha256": "41a77f616240b07a88a0e2db4f8e14624585304462e3fdf5b8601925d4aeb22e"
+    },
+    {
       "path": "update-tools/Apply-EXO-Update.cmd",
       "bytes": 286,
       "sha256": "a668331905d2c2355503ce391db1131d7c33f6258b92dd2347b13afce578689c"
     },
     {
       "path": "update-tools/Apply-EXO-Update.ps1",
-      "bytes": 22002,
-      "sha256": "a600cbf013fe56a1a524fac8995b1a7e36165c369317a3d0b3aec5cc6bbeeb91"
+      "bytes": 22085,
+      "sha256": "45f45f68d29983b85952ef80f37e1e691c7c5c1f0d4f626588fa1fde016457a2"
     },
     {
       "path": "update-tools/build_update.py",
-      "bytes": 13166,
-      "sha256": "202c78d1e373f7e5fade6996d9dadb7c59c2be790cb118fc7bf4218d48d2ccf4"
+      "bytes": 15222,
+      "sha256": "857cb23c863c6e078167c0a34bf7f4db867c3d5d81906a2b6663d7465d1b1bf8"
     },
     {
       "path": "update-tools/Test-EXO-Update.ps1",
-      "bytes": 14496,
-      "sha256": "e4e456f77e3442889bbb1ceb58dae3274c9c1ddc4e20880d8b9518f79288e286"
+      "bytes": 14511,
+      "sha256": "970f9825dafdd0acfecef609f808a4ab37d17a7dbd2c4b90f6e43b366e460d31"
     },
     {
       "path": "update_launcher_manifest.py",
-      "bytes": 2258,
-      "sha256": "f128739e52b5ec810658e2e5509fc4a45f724d402148fc28dd09d59f45776de2"
+      "bytes": 2261,
+      "sha256": "0b4ff4b38ffefa3b0183a3ffe16cfe955795926cdaf131d77b9729bb05643ed6"
     },
     {
       "path": "UPSTREAM-NOTES.md",
-      "bytes": 9413,
-      "sha256": "03d7779b9066cc36a914819c6359aa205e5d97f5b5e824ca565bfebd65317e26"
+      "bytes": 10322,
+      "sha256": "e7e59e956a4709f1b1bdbf4c69a3ef1792a3062315032810e1e408583313d89f"
     }
   ],
   "inventory_excludes": [

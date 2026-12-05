@@ -1,22 +1,22 @@
 {
   "schema": 2,
-  "source_release_version": "2026.12.04.6",
-  "scope": "Reviewed renderer/coordinator build and corresponding source; gameplay qualification remains pending separately",
+  "source_release_version": "2026.12.05.1",
+  "scope": "Reviewed native pair and exact corresponding source; supplied runtime qualification is separate",
   "native_pair_products": {
     "EXO-Runtime/EXO-Renderer.exe": {
-      "bytes": 16140800,
-      "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
+      "bytes": 16146944,
+      "sha256": "dc716c28f126acd1baaa4739a6e3a9e78c846885d7c7119a57b224254995a5c9"
     },
     "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
-      "bytes": 4123136,
-      "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
+      "bytes": 4112896,
+      "sha256": "20b0b9bf4dea82ad55505c7ec5d51e3e92486aad803867e7117b273076fe3de7"
     }
   },
-  "coordinator_renderer_sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3",
+  "coordinator_renderer_sha256": "dc716c28f126acd1baaa4739a6e3a9e78c846885d7c7119a57b224254995a5c9",
   "corresponding_source_archive": {
-    "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.04.6.zip",
-    "bytes": 8882222,
-    "sha256": "ac524c49fd3b98c6f15fc24c4d55d1d0b5c91973af1bf808b80c7787f91d399d"
+    "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.05.1.zip",
+    "bytes": 9075002,
+    "sha256": "afb052483ebb55fd5a59292df45ba0ae2ee8461e196a1722d8284bcd1f873404"
   },
   "recipe_archive": {
     "path": "Runtime-build-recipe/FuzeEXO-Source-v2026.12.03.5-performance.zip",
@@ -33,18 +33,32 @@
   "previous_products": {
     "EXO-Runtime/EXO-Renderer.exe": {
       "bytes": 16140800,
-      "sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea"
+      "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
     },
     "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
-      "bytes": 4122112,
-      "sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"
+      "bytes": 4123136,
+      "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
     }
   },
   "native_source_review": {
-    "archive_members": 940,
-    "verified_inventory_rows": 939,
+    "archive_members": 950,
+    "verified_inventory_rows": 949,
     "provenance_member": "provenance/source-to-products.json",
     "qa_member": "qa-receipt.json",
     "native_build_only": true
-  }
+  },
+  "adapted_commits": [
+    {
+      "repository": "https://github.com/tyr0nsur/Darner",
+      "commit": "7a6fb1df4287270807586ab5d1eaebcba7c265dd",
+      "scope": "Guarded pixel quad reads include helper lanes; EXO cache identity and regression tests adapted",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "repository": "https://github.com/tyr0nsur/Darner",
+      "commit": "083918931eba6337bc6df3d6517df0ce32a9a97d",
+      "scope": "Exact streamed alias completion notifications, adapted to EXO's existing memory/guard backend",
+      "license": "GPL-3.0-or-later"
+    }
+  ]
 }

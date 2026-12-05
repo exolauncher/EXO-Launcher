@@ -1,159 +1,296 @@
 {
   "schema": 2,
-  "version": "2026.12.04.6",
-  "diagnostic_production_path_checks": 13,
-  "gui_behavior_checks": 25,
-  "default_profile_native_cases": 7,
-  "diagnostic_fixture_scope": "Real CMD, profile and PowerShell runner with compiled synthetic native child and a small warm fixture",
-  "default_profile_fixture_scope": "Real production profile with compiled argument/environment recorder; native F1 parser not executed",
-  "real_game_launched_by_fixtures": false,
-  "real_gpu_warmup_by_fixtures": false,
-  "real_access_violation_induced_by_fixtures": false,
-  "rendering_or_gameplay_qualification": true,
-  "qualification_status": "Qualified for the observed GUI Play, Enter, rendered story, brief boat control and normal-close route; long-term stability and performance remain unverified",
-  "manual_runtime_checks": [
-    {
-      "run": "05b",
-      "route": "Full production Play with shader preparation",
-      "in_engine_cinematic_visually_observed": true,
-      "controllable_gameplay_verified": false,
-      "shader_built": 3699,
-      "shader_cached": 0,
-      "shader_failed": 0,
-      "missing_recipes": 317,
-      "seconds_enter_to_title_close": 56.289,
-      "seconds_first_upscale_to_title_close": 36.191,
-      "harness_duration_seconds_including_preparation_and_menu": 1202.91,
-      "stop_reason": "QA time limit; cooperative title close",
-      "native_exit_code": 0,
-      "native_exit_hex": "0x00000000",
-      "forced_process_termination": false,
-      "minimum_sampled_actual_os_commit_available_bytes": 2224525312,
-      "runtime_pair": "previous accepted .5 renderer/coordinator"
-    },
-    {
-      "run": "06",
-      "route": "Actual GUI Play with verified preparation-cache reuse",
-      "scene_rendering_confirmed_by_upscale_log": true,
-      "controllable_gameplay_verified": false,
-      "shader_built": 0,
-      "shader_cached": 3699,
-      "shader_failed": 0,
-      "missing_recipes": 317,
-      "seconds_first_upscale_to_guard_sample": 18.562,
-      "seconds_first_upscale_to_title_close": 18.65,
-      "stop_reason": "QA available-system-commit guard; cooperative title close",
-      "qa_guard_commit_boundary_mib": 1024,
-      "native_exit_code": 0,
-      "native_exit_hex": "0x00000000",
-      "native_exit_evidence": "Actual Run-Play session after renderer child cleanup",
-      "forced_process_termination": false,
-      "minimum_sampled_actual_os_commit_available_bytes": 885686272,
-      "runtime_pair": "previous accepted .5 renderer/coordinator"
-    },
-    {
-      "run": "11",
-      "runtime_pair": "2026.12.04.6 reviewed native pair",
-      "route": "Fresh QA installation preparation only; Enter/gameplay not reached",
-      "operator_aborted_preparation": true,
-      "shader_built": 1560,
-      "shader_failed": 0,
-      "shader_declined": 0,
-      "shader_quarantined": 0,
-      "qa_stop_hex": "0xE0000011",
-      "gui_exit_code": 0,
-      "harness_exit_code": 0,
-      "worker_ended_without_forced_termination": true,
-      "manual_cache_file_changes": false,
-      "gameplay_qualification": false
-    },
-    {
-      "run": "12",
-      "runtime_pair": "2026.12.04.6 reviewed native pair",
-      "route": "Actual GUI Play at the intended installation path; production defaults; Enter; rendered story; boat mission; brief forward control; requested normal close",
-      "in_engine_cinematic_visually_observed": true,
-      "controllable_gameplay_verified": true,
-      "control_scope": "Guarded W input with F1 overlay closed; visible forward acceleration and wake",
-      "control_input_seconds": 2.016,
-      "shader_built": 2,
-      "shader_cached": 3700,
-      "shader_failed": 0,
-      "shader_declined": 0,
-      "shader_quarantined": 0,
-      "missing_recipes": 317,
-      "harness_duration_seconds_including_preparation_and_menu": 866.52,
-      "stop_reason": "Operator-requested cooperative close after bounded route check",
-      "native_exit_code": 0,
-      "native_exit_hex": "0x00000000",
-      "native_exit_classification": "normal exit",
-      "native_exit_evidence": "Actual Run-Play session after renderer cleanup",
-      "native_runtime_started": true,
-      "native_exit_utc": "2026-12-05T03:09:49.4519231Z",
-      "harness_completed_utc": "2026-12-05T03:09:46.365Z",
-      "gui_exit_code": 0,
-      "forced_process_termination": false,
-      "shared_cache_preserved": true,
-      "inherited_console_override": false,
-      "inherited_streamline_present_override": false,
-      "adapter": "NVIDIA GeForce RTX 4070 Ti SUPER",
-      "upscaler_input": [
-        960,
-        540
-      ],
-      "upscaler_output": [
-        1920,
-        1080
-      ],
-      "frame_generation_enabled": false,
-      "streamline_present_proxy_enabled": true,
-      "translated_entries": 25789,
-      "unsupported_inputs": 2077,
-      "native_log_lines": 55145,
-      "native_error_markers": 0,
-      "native_present_common_markers": 0,
-      "native_access_violation_markers": 0,
-      "dlss_upscalings": 24413,
-      "reported_failed_upscale_per_frame": 0.0,
-      "failed_host_pipelines": 0,
-      "untranslated_shaders": 0,
-      "minimum_sampled_actual_os_commit_available_bytes": 282603520,
-      "system_commit_limit_first_bytes": 49200738304,
-      "system_commit_limit_last_bytes": 52448247808,
-      "memory_samples": 3098
-    }
-  ],
-  "manual_runtime_qa_controls_shipped": false,
-  "controllable_gameplay_verified": true,
-  "runtime_log_qualification": "Historical 05b/06 and earlier working logs share the Streamline presentCommon error. Final run12 native log was audited separately: zero ERROR/presentCommon/access-violation markers in 55145 lines. Commit headroom still became tight; this is bounded qualification, not universal stability.",
-  "reported_access_violation_cause_established": false,
-  "controllable_gameplay_scope": "Brief boat forward acceleration/wake after guarded 2.016-second W input; sustained control remains unverified",
-  "updater_fixture_cases": 9,
-  "updater_fixture_result_location": "Separate release asset receipt bound to exact installer and update-manifest hashes",
-  "native_send_focused_tests_passed": 4,
-  "native_warm_binding_tests_passed": 3,
-  "native_warm_binding_tests_filtered": 86,
-  "stable_release_build_exit_code": 0,
-  "warm_release_build_exit_code": 0,
-  "worker_identity_new_pair_exit_code": 0,
-  "worker_identity_old_renderer_exit_code": 1,
-  "workspace_test_gate_exit_code": 101,
-  "clippy_gate_exit_codes": [
-    101,
-    101
-  ],
-  "native_policy_gate_exit_code": 1,
-  "broader_native_gate_scope": "Pre-existing unchanged shader test/Clippy diagnostics and unchanged hook-offset policy finding; see native source archive QA receipt",
-  "preserved_entry_sha256": "4fc367b0f909a4cce9f0931af49a3002b218d22d75b3e6526e7de60787a20fed",
-  "native_products": {
+  "version": "2026.12.05.1",
+  "native_pair_products": {
     "EXO-Runtime/EXO-Renderer.exe": {
-      "bytes": 16140800,
-      "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
+      "bytes": 16146944,
+      "sha256": "dc716c28f126acd1baaa4739a6e3a9e78c846885d7c7119a57b224254995a5c9"
     },
     "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
-      "bytes": 4123136,
-      "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
+      "bytes": 4112896,
+      "sha256": "20b0b9bf4dea82ad55505c7ec5d51e3e92486aad803867e7117b273076fe3de7"
     }
   },
-  "long_term_stability_verified": false,
-  "performance_improvement_claimed": false
+  "rendering_or_gameplay_qualification": true,
+  "qualification_status": "Qualified for the observed Series S title, story, boat-water and normal-exit routes; final glass GUI and persistent-player-settings fixtures pass. Universal streaming removal, Series X gameplay and long-term stability remain unverified.",
+  "manual_runtime_checks": [
+    {
+      "route": "Series S Play route with water lighting enabled before startup; opening story and boat scene",
+      "test_profile": "Explicit private 60-FPS target with frame generation off, before the normal persistent-profile revision",
+      "observed_seconds_after_world": 415.502,
+      "native_exit_code": 0,
+      "forced_process_termination": false,
+      "first_graphics_setting_change_seconds": 158.056,
+      "limitation": "Later F1 changes and pauses confound performance and appearance attribution.",
+      "evidence": {
+        "renderer.log": {
+          "bytes": 9278234,
+          "sha256": "d11e6e91d8bdfd825181c2f612e8dd90117f7ac384c6629a10539ea532889b05"
+        },
+        "frames.csv": {
+          "bytes": 382045,
+          "sha256": "2244b1cbc73599df2b271af8cf628517ac4c9dfdffdbe9a75af10791a5c92b54"
+        },
+        "samples.jsonl": {
+          "bytes": 6877780,
+          "sha256": "df4afd7f159d8d428eb6f09871ca4f95a018c3b904752f0034fd95f441a03b64"
+        },
+        "result.json": {
+          "bytes": 470,
+          "sha256": "1461f56a5b0d2f1aa6ab7530310bdae47e5e1fdfc2e83faa94728b97680be92b"
+        }
+      }
+    },
+    {
+      "route": "Actual saved Series S selector and GUI Play; production water-lighting default; title screen, story and user-controlled boat scene; cooperative close",
+      "test_profile": "Explicit private 60-FPS target with frame generation off, before the normal persistent-profile revision",
+      "water_lighting_default": 1,
+      "explicit_water_environment_override": false,
+      "driver_warm": {
+        "built": 3757,
+        "unavailable": 0,
+        "failed": 0
+      },
+      "observed_seconds_after_world": 254.482,
+      "native_exit": {
+        "started_utc": "2026-12-05T13:03:33.5050370Z",
+        "ended_utc": "2026-12-05T13:30:16.9078721Z",
+        "stage": "runtime",
+        "runtime_started": true,
+        "exit_signed": 0,
+        "exit_hex": "0x00000000",
+        "classification": "normal exit",
+        "launch_error": ""
+      },
+      "native_session_identity": {
+        "bytes": 6222,
+        "sha256": "5557336d60777cbfd6f16d8a23e007eee82dd0ab13d4cbb838e1e89dbeec8439"
+      },
+      "forced_process_termination": false,
+      "live_graphics_changes": 0,
+      "settings_saves": 0,
+      "visual_review": "Three boat captures retain detailed cyan/green-to-teal water, coherent wake and reflections. The later sun-facing bridge view retains water detail beside the backlit boat and bright glint. The original broad featureless black foreground is absent in these inspected views.",
+      "pipeline_drops": {
+        "records": 2,
+        "distinct_reported_frames": 2,
+        "draws_in_records": 2,
+        "max_pipelines_in_one_record": 1,
+        "suppressed_frame_records_reported": 0,
+        "records_with_confirmed_delay_over_one_second": 0,
+        "maximum_confirmed_delay_lower_bound_seconds": 0.029,
+        "counts_are_lower_bounds": true
+      },
+      "compile_pressure_audit": {
+        "counts": {
+          "memory_compile_deferred": 0,
+          "pipeline_memory_deferred": 0,
+          "screen_memory_deferral": 0,
+          "held_frame_warning": 0,
+          "compute_budget_reached": 0,
+          "screen_long_wait": 0,
+          "host_pipeline_not_made": 0
+        }
+      },
+      "nearest_checkpoint_due": [
+        {
+          "target_seconds": 0,
+          "queue": {
+            "sample_offset_seconds": -0.18,
+            "total": 12527,
+            "due": 1346,
+            "oldest_frames": 1,
+            "awaiting_memory": 0,
+            "partial": 1,
+            "whole_rechecks": 11180,
+            "views_superseded": 43,
+            "memory_ranges_notified": 204423,
+            "range_history_evictions": 69542,
+            "slots_made_due": 7840,
+            "unmapped_slots_nulled": 0
+          }
+        },
+        {
+          "target_seconds": 30,
+          "queue": {
+            "sample_offset_seconds": 0.53,
+            "total": 4423,
+            "due": 50,
+            "oldest_frames": 8,
+            "awaiting_memory": 0,
+            "partial": 4,
+            "whole_rechecks": 4158,
+            "views_superseded": 43,
+            "memory_ranges_notified": 590191,
+            "range_history_evictions": 260259,
+            "slots_made_due": 10056,
+            "unmapped_slots_nulled": 0
+          }
+        },
+        {
+          "target_seconds": 60,
+          "queue": {
+            "sample_offset_seconds": 1.458,
+            "total": 1674,
+            "due": 126,
+            "oldest_frames": 8,
+            "awaiting_memory": 0,
+            "partial": 4,
+            "whole_rechecks": 1095,
+            "views_superseded": 45,
+            "memory_ranges_notified": 940634,
+            "range_history_evictions": 446269,
+            "slots_made_due": 11493,
+            "unmapped_slots_nulled": 0
+          }
+        },
+        {
+          "target_seconds": 120,
+          "queue": {
+            "sample_offset_seconds": -1.753,
+            "total": 7621,
+            "due": 334,
+            "oldest_frames": 4,
+            "awaiting_memory": 0,
+            "partial": 13,
+            "whole_rechecks": 7399,
+            "views_superseded": 56,
+            "memory_ranges_notified": 1643943,
+            "range_history_evictions": 816223,
+            "slots_made_due": 15111,
+            "unmapped_slots_nulled": 0
+          }
+        }
+      ],
+      "final_queue": {
+        "total": 1541,
+        "due": 0,
+        "oldest_frames": 0,
+        "awaiting_memory": 0,
+        "partial": 22,
+        "whole_rechecks": 853,
+        "views_superseded": 57,
+        "memory_ranges_notified": 3284751,
+        "range_history_evictions": 1689558,
+        "slots_made_due": 24967,
+        "unmapped_slots_nulled": 0,
+        "seconds": 251.73657
+      },
+      "memory_intervals": [
+        {
+          "begin_s": 0,
+          "end_s": 30,
+          "samples": 106,
+          "minimum_physical_free_mib": 2621.8,
+          "minimum_system_commit_free_mib": 313.93
+        },
+        {
+          "begin_s": 30,
+          "end_s": 60,
+          "samples": 108,
+          "minimum_physical_free_mib": 1935.54,
+          "minimum_system_commit_free_mib": 276.22
+        },
+        {
+          "begin_s": 60,
+          "end_s": 120,
+          "samples": 215,
+          "minimum_physical_free_mib": 506.48,
+          "minimum_system_commit_free_mib": 256.81
+        },
+        {
+          "begin_s": 120,
+          "end_s": null,
+          "samples": 476,
+          "minimum_physical_free_mib": 635.55,
+          "minimum_system_commit_free_mib": 253.55
+        }
+      ],
+      "evidence": {
+        "renderer.log": {
+          "bytes": 7286538,
+          "sha256": "0de0dfcaf82cbe012098e69db6dfcb6185a3c34e61a2a1e0db4a117fb8dc1480"
+        },
+        "frames.csv": {
+          "bytes": 341872,
+          "sha256": "d2601946d6ea7b3907ef6c5ce1f9e9060eacaa48afadd0c2c02cded95153815f"
+        },
+        "samples.jsonl": {
+          "bytes": 8024188,
+          "sha256": "f66bdad9dfaa15026bfd3b4edde792ccc1cdd0e8524cadd57ae5b1f3d9879393"
+        },
+        "result.json": {
+          "bytes": 476,
+          "sha256": "0f60be27bb936f6b84c1b792bf4c564100bef900c18902a0dfb4a041c678756b"
+        }
+      }
+    }
+  ],
+  "glass_gui": {
+    "product": {
+      "bytes": 97280,
+      "sha256": "d65f957bed8418d71df3f0382d49403238589924d2929118a8a15499a5c5e568"
+    },
+    "source": {
+      "bytes": 121532,
+      "sha256": "aa4421b075efcf475f11aa2a549a029cfac87aab135e676cf1f9607729ea2afa"
+    },
+    "fixture_checks": 28,
+    "fixture_receipt": {
+      "bytes": 3829,
+      "sha256": "2fbdc3bb4f28fddb1609287bd279fbd289e3bc3db6359b977907f779e65cc4b4"
+    },
+    "geometry_and_tab_declarations_preserved": 30,
+    "visual_review": "Actual Windows idle, ready and crash renders inspected; r5 changes only two help strings from the independently reviewed glass design. The current ready render was reinspected with no material clipping or overlap."
+  },
+  "player_settings": {
+    "console_dispatch_cases": 26,
+    "persistence_groups": 24,
+    "default_profile_cases": 16,
+    "console_fixture_receipt": {
+      "bytes": 18007,
+      "sha256": "f74d9a3f9e5fc47576d55d0f23bc728cd8007b66e920b9bcc90a8250e3f47f18"
+    },
+    "defaults_fixture_receipt": {
+      "bytes": 20220,
+      "sha256": "5f08cfd3753a4bc913b11082dc0b51da84b9e8ab7cfc4dd074e2936ccac1be44"
+    },
+    "reviewed_source_inputs": {
+      "package/Tools/Play-Native60.ps1": {
+        "bytes": 10308,
+        "sha256": "e2479132cdf1922a5604867bbca37f6f779fbe2252bd32b7fbc505f6370a1db1"
+      },
+      "tests/Test-ConsoleProfile.ps1": {
+        "bytes": 33060,
+        "sha256": "f41ae7927563c876a4666ea3d4eca41fcfa52c65af01058fc788f6215f362b38"
+      },
+      "package/EXO-Launcher/Compatibility/Play-Profile.cmd": {
+        "bytes": 11378,
+        "sha256": "ab100e0af757bf0d600d8b0df8095cda5c133e508fcd27b5ef409d4c80f76bf7"
+      },
+      "tests/Test-DefaultProfile.ps1": {
+        "bytes": 12241,
+        "sha256": "7766c4917eadca32175624f644fe50f21d3def1ac9761b35e941a4fd3d75ce16"
+      },
+      "package/EXO-Launcher/exo-settings.txt": {
+        "bytes": 195,
+        "sha256": "692723399e8b85ad51da110809889927055dbf3ae74b71c28e1577c9c3b2f59d"
+      }
+    },
+    "normal_launch": "Persistent graphics file; available frame generation, engine/multiplier and FPS preferences are honored. Apply saves graphics and controls; restart-required options retain the native restart behavior.",
+    "scope": "Actual Windows production wrappers/helper with inert recorder children; independent native-precedence model and simulated atomic F1 saves. Existing native settings load/save/restart source independently reviewed. No active GPU frame generation or actual final-revision F1 interaction was exercised."
+  },
+  "remaining_limits": [
+    "The observed water views differ in camera position and distance from the original report; this was not a controlled lighting-off/on comparison. Stills cannot exclude every transient artifact.",
+    "Streaming continues during play. The clean run recorded two one-draw pipeline omissions around 110.31-110.77 seconds; its final zero-due snapshot still had 22 partial entries. Universal removal of first-minute or later pop-in is not established.",
+    "Available memory became tight. Existing pressure safeguards are retained; no frame-rate improvement, 60-FPS guarantee or arbitrary RAM/cache budget increase is claimed.",
+    "Actual gameplay qualification is bounded to Series S on the tested Windows machine. Series X dispatch and profile precedence passed fixtures; actual Series X gameplay and long-term stability remain unverified.",
+    "Actual game/GUI dispatch was observed before the glass and persistent-profile support revisions, using explicit private 60-FPS/no-frame-generation test settings. The exact native pair is unchanged. The final GUI passed 28 Windows fixtures and actual render inspection; final support passed separate dispatch/persistence/default fixtures. Not every DPI or accessibility configuration was visually exercised.",
+    "The original reported access violation is not established as universally fixed. Both tested new-pair scene routes ended normally.",
+    "The unchanged source-policy gate retains an inherited hook-offset metadata finding at frame_users.rs:2022. Full workspace tests and Clippy were not rerun; targeted checks and exact-source builds are recorded separately.",
+    "A new native shader identity or installation path can legitimately require preparation again. Missing warm recipes and future scene content can still require runtime work.",
+    "Frame-generation choices and saved settings are qualified at the launch/configuration boundary. Actual generated GPU frames were intentionally not exercised during visual testing; availability still depends on the native hardware/backend path."
+  ],
+  "fps_improvement_claimed": false,
+  "universal_pop_in_elimination_claimed": false,
+  "original_access_violation_cause_established": false
 }

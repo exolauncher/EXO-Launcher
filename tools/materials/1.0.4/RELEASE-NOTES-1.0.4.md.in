@@ -1,0 +1,57 @@
+# EXO Launcher 1.0.4
+
+Internal build: **2026.12.05.1**. The complete package, exact-base updater and editable source have matching SHA-256 inventories. The update base is **1.0.3 / 2026.12.04.6**.
+
+## Glass launcher appearance
+
+The launcher has a dark glass appearance with softly lit buttons and inset preference surfaces. Existing control positions and tab order are preserved, including the Series S/X selector and the dynamic footer. High-contrast mode retains system colors and standard control rendering.
+
+## Rendering and streamed textures
+
+Guarded quad reads recognize valid helper lanes at primitive edges, preserving derivatives used by sampled effects. Ordinary inactive neighbours retain their protection. Targeted hardware fixtures exercise DPP and swizzle paths, including the helper-disabled negative control.
+
+DirectStorage completion reports exact produced bytes through mapped aliases. A sampled texture view can then refresh after a different mapped view receives new data. Successful short fills notify only their actual output; failed in-place fills conservatively invalidate potentially changed bytes, while failed scratch fills do not publish untouched destinations. The existing upload queue and native memory backend are retained. The queue regression requires actual GPU readback behind 8,192 queued textures.
+
+The launch profile now enables water-lighting passes by default. Explicit `VICTORY_WATER_LIGHT=0` and `=1` overrides still take precedence. This restores access to the renderer's existing wave32 water path; it does not by itself establish the visual result in every scene.
+
+## Xbox Series S / Series X selector
+
+The launcher offers an accessible saved choice for both **Play** and **Warm shaders**, with **Series S** as the default. Incompatible saved output options are normalized in the persistent profile after an exact-original backup. Series S disables the Series X-only native-resolution switches. Compatible output options, FPS/frame-generation choices and other preferences are retained.
+
+The selector is disabled during an owned operation and available afterward. Direct scripts that do not supply the explicit launcher choice retain their previous precedence. Cold and warm identities distinguish console profiles and settings content.
+
+## Persistent graphics settings and frame generation
+
+Normal Play and Warm use a persistent profile that the in-game F1 menu can save and reload. Player FPS, frame-generation mode/type and other graphics choices are retained. The 60 FPS/no-frame-generation diagnostic mode is only used when explicitly requested for testing; normal launch actions do not select it.
+
+The complete package's fresh seed contains editable initial preferences. Only the exact old shipped default file is migrated to that seed, with a backup. Modified/custom files are not stripped as part of the stock-default migration. Explicit Series S/X selection may still normalize incompatible output options as described above. Configuration forwarding and save/reload tests do not by themselves verify GPU-generated frames or performance gains.
+
+## Observed qualification
+
+**{{QUALIFICATION_STATUS}}**
+
+{{OBSERVED_RESULTS}}
+
+The recorded native scene runs used a 60 FPS/no-frame-generation test configuration before the persistent-settings support revision. The native pair is unchanged. Later configuration fixtures verify settings forwarding and persistence without claiming that GPU-generated frames were exercised.
+
+## Remaining limits
+
+{{REMAINING_LIMITS}}
+
+Neither packaging success nor synthetic fixtures establish broad visual correctness, removal of every loading event, long-term stability or a measured frame-rate improvement. A selected frame-rate target remains a target.
+
+Moving the launcher to another folder can require shader preparation again even when the renderer's bytes are unchanged; driver warm results are also tied to the installed renderer path. Cache compatibility checks remain in place.
+
+## Installation, update and recovery
+
+Use the complete Windows ZIP for a fresh installation. The separate updater accepts only the exact supported .6 base or an already-applied copy of this update. It verifies the old/new renderer pair, stages backups, preserves personal configuration/cache/saves and rolls back reported failures. It does not claim power-loss atomicity. Retain the working 1.0.3 release and its recovery backup.
+
+The changed fresh settings seed is deliberately excluded from the update payload and prerequisites. The updater leaves an existing **EXO-Launcher/exo-settings.txt** byte-for-byte unchanged, including custom settings. Any exact-stock migration occurs during a later normal launch with its own backup.
+
+The existing entry executable and unrelated runtime components retain their accepted bytes. The full/source/update ZIPs are the final accepted assembler outputs, copied without recompression during publication preparation. The prior tags, assets, release records and documents remain available.
+
+## Source and attribution
+
+The source companion contains both exact native variants, original build inventory hashes, canonical public inventories, source-to-product provenance, patches, rebuild tooling and supplied QA. The renderer/coordinator pair is bound in the updater and release record. Darner helper-lane and streaming-alias adaptations are identified in [UPSTREAM-NOTES.md](https://github.com/exolauncher/EXO-Launcher/blob/1.0.4/source/UPSTREAM-NOTES.md); retained licenses and notices remain included. No Linux Wine/vkd3d replacement DLLs are introduced by this native Windows release.
+
+See the [release record](https://github.com/exolauncher/EXO-Launcher/blob/1.0.4/releases/1.0.4.json), [QA notes](https://github.com/exolauncher/EXO-Launcher/blob/1.0.4/source/QA-NOTES.md), [installation guide](https://github.com/exolauncher/EXO-Launcher/blob/1.0.4/docs/install.md) and downloadable checksums for exact identities and verification scope.

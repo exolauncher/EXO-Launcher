@@ -8,13 +8,13 @@ if not "%~1"=="" (
     echo Use Warm Shaders.cmd with no argument, --status, or --check. 1>&2
     exit /b 2
 )
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Tools\Play-Native60.ps1" -Primary -Target 60 -Warm
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Tools\Play-Native60.ps1" -Primary -Warm
 exit /b %errorlevel%
 :status
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Tools\Play-Native60.ps1" -Primary -Target 60 -Warm -Status
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Tools\Play-Native60.ps1" -Primary -Warm -Status
 exit /b %errorlevel%
 :check
 call "%~dp0EXO-Launcher\Compatibility\Ensure-Ready.cmd" --check
 if errorlevel 1 exit /b %errorlevel%
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Tools\Play-Native60.ps1" -Primary -Target 60 -Warm -Check
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Tools\Play-Native60.ps1" -Primary -Warm -Check
 exit /b %errorlevel%

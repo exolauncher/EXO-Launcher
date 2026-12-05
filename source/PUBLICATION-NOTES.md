@@ -1,11 +1,7 @@
-# Publication status
+# Publication handoff for 1.0.4
 
-This is the reviewed source for build 2026.12.04.6, public release 1.0.3. It contains the reviewed launcher/support changes and a rebuilt renderer with its matching, hash-bound preparation coordinator. The entry executable and other bundled runtime dependencies retain their accepted bytes.
+This directory is a private packaging candidate for internal build 2026.12.05.1. Product hashes and current QA are supplied by the release integrator after the exact pair has been built and reviewed. The unbound finalizer, update builder and installer fail closed.
 
-The corresponding source includes editable launcher/updater code, fixtures, build instructions and licenses. Its native archive contains both exact public build-source variants, the retained recipe, reviewed delta, source inventories, product/pin provenance and honest QA receipts. It excludes compiled products, game data, saves, cache, selected installation paths and private session evidence. The archive scanner checks scoped content/path rules; it does not imply a broad privacy guarantee or turn the known native policy failure into a pass.
+`release-tools/prepare_release.py` prepares the full Windows package, .6-to-new update, corresponding native source and complete launcher source. `release-assets.json` records the final artifact hashes and supplied qualification status. No tool here installs the package or creates/pushes a GitHub tag, release or asset.
 
-The exact paired build completed an observed intended-path route through GUI Play, Enter, rendered story scenes, the boat mission HUD and brief controlled forward boat movement, followed by a cooperative native exit 0. The 866.52-second harness includes preparation/menu/scene time and does not establish long-term stability or achieved FPS. The original access violation was not reproduced and its cause remains unproven.
-
-The final nine-case updater execution and exact asset identities are recorded in the separate release asset receipt. Earlier cinematic/cache-reuse trials used the previous renderer and remain historical in `QA-NOTES.md`. The deliberate runtime-11 preparation interruption occurred before Enter/gameplay.
-
-Package/build integrity, observed runtime qualification and updater integrity are distinct results. Git staging, a local commit and publication are separate operations; preparing this source does not upload assets or alter older releases.
+Preserve 1.0.3 and its assets for recovery. Publish 1.0.4 only after the integration owner's actual runtime qualification decision, carrying accurate visual, streaming and stability limits into the release description. Keep private host paths, logs, screenshots, game data, saves and cache out of the release trees.

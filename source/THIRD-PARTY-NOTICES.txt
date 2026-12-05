@@ -1,0 +1,47 @@
+FuzeEXO credits and component licenses
+
+FuzeEXO is an independent Windows application. Its source and the applicable
+GNU General Public License are included in the source release. The executable
+names in this release use EXO branding. The complete license is in LICENSE.
+See SOURCE-README.md for the unchanged renderer source lineage and the separate
+launcher source delivery.
+
+Graphics technologies
+
+NVIDIA DLSS Super Resolution, NVIDIA DLSS Frame Generation, and NVIDIA Reflex
+are NVIDIA technologies. NVIDIA Streamline is provided by NVIDIA Corporation.
+NVIDIA, the NVIDIA logo, NVIDIA RTX, NVIDIA DLSS, and NVIDIA Reflex are
+trademarks and/or registered trademarks of NVIDIA Corporation. The production
+Streamline, NGX, DLSS, and Reflex components remain subject to the exact
+NVIDIA terms included with them. Those component-specific terms apply to the
+copies distributed with FuzeEXO. See Components/Streamline for the Streamline
+license, the NVIDIA RTX SDK license, the Reflex license and third-party notices.
+https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.14.16
+
+AMD FidelityFX Super Resolution upscaling and frame generation are provided by Advanced Micro
+Devices, Inc. The separate AMD runtime libraries retain their AMD binary
+redistribution terms and all included third-party notices. See
+Components/FidelityFX/amd-fidelityfx-license.md.
+https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0
+
+Microsoft DirectX 12 Agility SDK 1.614.1 is distributed with the Microsoft
+DirectX license in each application-local D3D12 folder.
+https://www.nuget.org/packages/Microsoft.Direct3D.D3D12/1.614.1/License
+
+The Microsoft DirectX Shader Compiler and validator are the x64 redistributable
+files from the Windows SDK. The Windows SDK license and the DirectX Shader
+Compiler third-party notices are included in Components/DXC.
+https://github.com/microsoft/DirectXShaderCompiler
+
+The Visual C++ x64 runtime is supplied by Microsoft with Visual Studio 2022
+Build Tools. Microsoft Visual C++ Redistributable software remains subject to
+the applicable Microsoft license. Components/VC-Runtime contains the
+third-party notices. Windows presents the Microsoft publisher on signed files.
+https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
+
+The user selects their original game installation. The developer and publisher
+of that game retain their rights in the game and its content.
+
+EXO 1.0.4 source adaptations (GPL-3.0-or-later):
+https://github.com/tyr0nsur/Darner/commit/7a6fb1df4287270807586ab5d1eaebcba7c265dd — Guarded pixel quad reads include helper lanes; EXO cache identity and regression tests adapted
+https://github.com/tyr0nsur/Darner/commit/083918931eba6337bc6df3d6517df0ce32a9a97d — Exact streamed alias completion notifications, adapted to EXO's existing memory/guard backend

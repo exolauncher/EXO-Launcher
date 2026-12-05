@@ -135,13 +135,14 @@ if not defined VICTORY_DLSS set "VICTORY_DLSS=1"
 if not defined VICTORY_DLSS_MODE set "VICTORY_DLSS_MODE=performance"
 rem Let Streamline observe presents for resource cleanup when DLSS runs without frame generation.
 if not defined VICTORY_STREAMLINE_PRESENT set "VICTORY_STREAMLINE_PRESENT=1"
-if not defined VICTORY_WATER_LIGHT set "VICTORY_WATER_LIGHT=0"
+rem Match the renderer's wave32 water fixes: disabled tiled passes remove the light from water depth.
+if not defined VICTORY_WATER_LIGHT set "VICTORY_WATER_LIGHT=1"
 if not defined VICTORY_VRS set "VICTORY_VRS=0"
 if not defined VICTORY_FRAMEGEN set "VICTORY_FRAMEGEN=0"
 if not defined VICTORY_FSR_FRAMEGEN set "VICTORY_FSR_FRAMEGEN=1"
 if not defined VICTORY_FRAMEGEN_X set "VICTORY_FRAMEGEN_X=0"
 if not defined VICTORY_FRAME_INTERVAL_MS set "VICTORY_FRAME_INTERVAL_MS=0"
-if not defined VICTORY_TITLE_FPS set "VICTORY_TITLE_FPS=59"
+rem F1's saved frame-rate cap controls timing; an explicit VICTORY_TITLE_FPS override remains supported.
 if not defined VICTORY_MNK set "VICTORY_MNK=1"
 if not defined VICTORY_NATIVE_MOUSE set "VICTORY_NATIVE_MOUSE=1"
 if not defined VICTORY_MOUSE_CAPTURE set "VICTORY_MOUSE_CAPTURE=1"

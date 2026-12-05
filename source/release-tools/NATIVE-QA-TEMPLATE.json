@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "source_release_version": "2026.12.05.1",
+  "native_pair_products": {
+    "EXO-Runtime/EXO-Renderer.exe": {
+      "bytes": null,
+      "sha256": null
+    },
+    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
+      "bytes": null,
+      "sha256": null
+    }
+  },
+  "source_tree_sha256": {
+    "stable": null,
+    "warm": null
+  },
+  "native_build_only": true,
+  "release_qualified": false,
+  "checks": [],
+  "known_failures": [],
+  "limits": [
+    "Template only. Populate from actual native execution and final source inventories; no passed check is implied."
+  ]
+}
