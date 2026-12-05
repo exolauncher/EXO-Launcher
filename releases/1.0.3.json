@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "repository": "exolauncher/EXO-Launcher",
+  "tag": "1.0.3",
+  "internal_build": "2026.12.04.6",
+  "publication_status": "artifacts verified; publication recorded by the GitHub release",
+  "base_commit": "c537b3b47b993d538e8df70a5f8205b20624cac0",
+  "validation": true,
+  "qualification_status": "Qualified for the observed GUI Play, Enter, rendered story, brief boat control and normal-close route; long-term stability and performance remain unverified",
+  "controllable_gameplay_verified": true,
+  "source_inventory_finalized": true,
+  "source_manifest_sha256": "b66aa3475fba4c53a8ac929ad1c3bffbe17ca183ecb0962f2f5ba147357625d9",
+  "full_manifest_sha256": "bb23cf2264144cec5454823f4d1dbe52b09d02490542864423abf51d15c9eac7",
+  "gui_sha256": "56c403817f50bc6657a19f5305fcca0ca0728047e74659d9fbce0172258b32e4",
+  "native_pair_products": {
+    "EXO-Runtime/EXO-Renderer.exe": {
+      "bytes": 16140800,
+      "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
+    },
+    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
+      "bytes": 4123136,
+      "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
+    }
+  },
+  "coordinator_renderer_sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3",
+  "corresponding_native_source": {
+    "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.04.6.zip",
+    "bytes": 8882222,
+    "sha256": "ac524c49fd3b98c6f15fc24c4d55d1d0b5c91973af1bf808b80c7787f91d399d"
+  },
+  "recorded_fixture_results": {
+    "diagnostic_fixture_checks": 13,
+    "gui_fixture_checks": 25,
+    "default_profile_fixture_cases": 7,
+    "updater_fixture_checks": 9
+  },
+  "assets": [
+    {
+      "name": "EXO-Launcher-Source-v2026.12.04.6.zip",
+      "bytes": 9930080,
+      "sha256": "48aa636046422c91e0f534a66b25d158ad8b7bf397b907689aa13e147070d7ce",
+      "members": 72
+    },
+    {
+      "name": "EXO-Launcher-Update-v2026.12.04.5-to-v2026.12.04.6.zip",
+      "bytes": 7819077,
+      "sha256": "f7433e1e3f5d86c75c2f710ee4fd5eb6db5b910c00880e9cade77719a4e9ec39",
+      "members": 20
+    },
+    {
+      "name": "EXO-Launcher-Windows-x64-v2026.12.04.6.zip",
+      "bytes": 111017350,
+      "sha256": "116a3c299d388bda32d17a363e88ee70bff9491cd02cac44a71e6c3759a31f96",
+      "members": 94
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 334,
+      "sha256": "16a4dee2b50a19e898630acfdb0663ae78d87a654db0c4ee518fcb685d40d4f7"
+    }
+  ],
+  "scope": "Reviewed launcher/support changes and explicitly bound renderer/coordinator pair; entry, other runtime dependencies and existing release assets preserved.",
+  "asset_names": [
+    "EXO-Launcher-Windows-x64-v2026.12.04.6.zip",
+    "EXO-Launcher-Source-v2026.12.04.6.zip",
+    "EXO-Launcher-Update-v2026.12.04.5-to-v2026.12.04.6.zip",
+    "SHA256SUMS.txt"
+  ]
+}

@@ -1,0 +1,692 @@
+--- a/gui/ExoLauncher.cs
++++ b/gui/ExoLauncher.cs
+@@ -13,9 +13,9 @@
+ [assembly: AssemblyProduct("FuzeEXO")]
+ [assembly: AssemblyCompany("FuzeEXO")]
+ [assembly: AssemblyDescription("Game launcher and shader warmup for EXO Renderer")]
+-[assembly: AssemblyVersion("2026.12.4.5")]
+-[assembly: AssemblyFileVersion("2026.12.4.5")]
+-[assembly: AssemblyInformationalVersion("2026.12.04.5")]
++[assembly: AssemblyVersion("2026.12.4.6")]
++[assembly: AssemblyFileVersion("2026.12.4.6")]
++[assembly: AssemblyInformationalVersion("2026.12.04.6")]
+ internal static class ExoLauncher
+ {
+     internal const string Play = "EXO Launcher.cmd";
+@@ -133,7 +133,54 @@
+         catch (IOException) { return false; }
+         catch (UnauthorizedAccessException) { return false; }
+     }
+-    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false)
++    internal static string CreatePlayReport(string folder, bool fixture)
++    {
++        string id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N");
++        string[] roots = fixture ? new[] { Path.Combine(folder, "Diagnostics") } : new[] {
++            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EXO Launcher", "Diagnostics"),
++            Path.Combine(Path.GetTempPath(), "EXO Launcher", "Diagnostics") };
++        foreach (string root in roots)
++        {
++            try
++            {
++                string report = Path.Combine(root, id, "crash-report.txt");
++                Directory.CreateDirectory(Path.GetDirectoryName(report));
++                File.WriteAllText(report, "EXO launch report\r\nStarted UTC: " + DateTime.UtcNow.ToString("o") +
++                    "\r\nThe launcher started preparation. Detailed runtime evidence will appear here if preparation reaches the Play runner.\r\n");
++                return report;
++            }
++            catch (IOException) { }
++            catch (UnauthorizedAccessException) { }
++            catch (ArgumentException) { }
++            catch (NotSupportedException) { }
++        }
++        return null;
++    }
++    internal static string ExitHex(int code) { return "0x" + unchecked((uint)code).ToString("X8"); }
++    internal static string PlayExitMessage(int code, bool reportAvailable, string stage = null)
++    {
++        if (code == 0) return "";
++        string details = " (" + ExitHex(code) + "; code " + code + ").";
++        string help = reportAvailable ? " Open the crash report for details." : " A crash report could not be saved.";
++        if (code == unchecked((int)0xC0000005)) return (stage == "runtime" ? "Runtime access violation" :
++            stage == "preparation" ? "Preparation access violation" : "Access violation") + details + help;
++        if (code == 130 || code == 1223 || code == unchecked((int)0xC000013A)) return "Play cancelled" + details;
++        return "Play stopped" + details + help;
++    }
++    internal static string ReportStage(string report, int code)
++    {
++        try
++        {
++            string file = Path.Combine(Path.GetDirectoryName(report), "session.json");
++            if (!File.Exists(file) || new FileInfo(file).Length > 65536) return null;
++            var record = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(file));
++            if (!record.ContainsKey("exit_signed") || Convert.ToInt32(record["exit_signed"]) != code || !record.ContainsKey("stage")) return null;
++            string stage = record["stage"] as string;
++            return stage == "runtime" || stage == "preparation" ? stage : null;
++        }
++        catch (Exception) { return null; }
++    }
++    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false, string playReport = null, string playPointer = null)
+     {
+         if (name != Play && name != Warm) throw new ArgumentException("Unknown launcher command.");
+         if (!File.Exists(Path.Combine(folder, name))) throw new FileNotFoundException("Could not find " + name + " beside EXO Launcher.exe.");
+@@ -153,6 +200,8 @@
+         else if (!fixture) throw new InvalidDataException("Select your game folder before playing.");
+         info.EnvironmentVariables["EXO_KEEP_WARM_CACHE"] = keepWarmCache ? "1" : "0";
+         if (name == Play) info.EnvironmentVariables["EXO_SKIP_PRERECORDED"] = skip ? "1" : "0";
++        if (name == Play && playReport != null) info.EnvironmentVariables["EXO_DIAGNOSTIC_REPORT"] = playReport;
++        if (name == Play && playPointer != null) info.EnvironmentVariables["EXO_DIAGNOSTIC_POINTER"] = playPointer;
+         if (name == Warm && progressFile != null) info.EnvironmentVariables["EXO_WARM_PROGRESS_FILE"] = progressFile;
+         return Process.Start(info);
+     }
+@@ -168,6 +217,11 @@
+     internal readonly Button WarmButton = new Button();
+     internal readonly Button FluxerButton = new Button();
+     internal readonly Button FolderButton = new Button();
++    internal readonly LinkLabel CrashReportLink = new LinkLabel();
++    internal string OpenedReportForCheck;
++    private string playReport;
++    private string playPointer;
++    private bool reportAvailable;
+     private readonly LinkLabel credits;
+     private SetupReadiness readiness;
+     private int openFluxerGeneration = -1;
+@@ -239,10 +293,19 @@
+         FolderButton.Font = new Font("Segoe UI", 9);
+         FolderButton.Click += delegate { ChooseGameFolder(); };
+         UpdateFolderButton();
+-        status.SetBounds(28, 327, 398, 60);
++        status.SetBounds(28, 327, 398, 56);
+         status.ForeColor = Color.FromArgb(213, 228, 216);
+         status.AutoEllipsis = true;
+         Controls.Add(status);
++        CrashReportLink.Text = "Open crash report";
++        CrashReportLink.AccessibleName = "Open EXO crash report";
++        CrashReportLink.AutoSize = true;
++        CrashReportLink.Location = new Point(28, 385);
++        CrashReportLink.LinkColor = CrashReportLink.VisitedLinkColor = ExoLauncher.Green;
++        CrashReportLink.ActiveLinkColor = ExoLauncher.TextColor;
++        CrashReportLink.Visible = CrashReportLink.Enabled = false;
++        CrashReportLink.LinkClicked += delegate { OpenCrashReport(); };
++        Controls.Add(CrashReportLink);
+         ConfigureButton(FluxerButton, ExoLauncher.FluxerText, new Rectangle(28, 391, 398, 40), false);
+         FluxerButton.Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold);
+         FluxerButton.AccessibleName = ExoLauncher.FluxerText;
+@@ -273,12 +336,65 @@
+         bool changed = FluxerButton.Visible != ready;
+         FluxerButton.Visible = FluxerButton.Enabled = ready;
+         if (!changed) return;
++        LayoutFooter();
++    }
++    private void LayoutFooter()
++    {
+         using (Graphics graphics = CreateGraphics())
+         {
+             float scale = graphics.DpiY / 96f;
+-            ClientSize = new Size(ClientSize.Width, (int)Math.Round((ready ? 479 : 424) * scale));
+-            credits.Top = (int)Math.Round((ready ? 447 : 392) * scale);
+-        }
++            int extra = reportAvailable ? 26 : 0;
++            ClientSize = new Size(ClientSize.Width, (int)Math.Round(((FluxerButton.Visible ? 479 : 424) + extra) * scale));
++            FluxerButton.Top = (int)Math.Round((391 + extra) * scale);
++            credits.Top = (int)Math.Round(((FluxerButton.Visible ? 447 : 392) + extra) * scale);
++        }
++    }
++    internal void OpenCrashReport()
++    {
++        if (!reportAvailable || playReport == null || !File.Exists(playReport)) return;
++        if (fixture) { OpenedReportForCheck = playReport; return; }
++        try
++        {
++            using (var viewer = Process.Start(new ProcessStartInfo(playReport) { UseShellExecute = true })) { }
++        }
++        catch (Exception e) { SetStatus("Could not open the crash report. " + e.Message); }
++    }
++    private void FinishPlay(int code)
++    {
++        if (playPointer != null)
++        {
++            try
++            {
++                if (File.Exists(playPointer) && new FileInfo(playPointer).Length <= 32768)
++                {
++                    string actual = File.ReadAllText(playPointer).Trim();
++                    if (Path.IsPathRooted(actual) && Path.GetFileName(actual) == "crash-report.txt" && File.Exists(actual))
++                        playReport = Path.GetFullPath(actual);
++                }
++            }
++            catch (Exception) { }
++            ClearPlayPointer();
++        }
++        string stage = playReport == null ? null : ExoLauncher.ReportStage(playReport, code);
++        if (playReport != null)
++        {
++            try { File.AppendAllText(playReport, "\r\nLauncher observed exit: " + code + " (" + ExoLauncher.ExitHex(code) + ").\r\n" +
++                (stage == null ? "The Play runner did not provide matching final metadata. This launcher record does not identify the failure stage.\r\n" : "")); }
++            catch (IOException) { }
++            catch (UnauthorizedAccessException) { }
++        }
++        reportAvailable = code != 0 && playReport != null && File.Exists(playReport);
++        CrashReportLink.Visible = CrashReportLink.Enabled = reportAvailable;
++        LayoutFooter();
++        SetStatus(ExoLauncher.PlayExitMessage(code, reportAvailable, stage));
++    }
++    private void ClearPlayPointer()
++    {
++        if (playPointer == null) return;
++        try { File.Delete(playPointer); }
++        catch (IOException) { }
++        catch (UnauthorizedAccessException) { }
++        playPointer = null;
+     }
+     private void QueueReadiness(int token, string key, bool ready, bool complete)
+     {
+@@ -496,7 +612,19 @@
+         try
+         {
+             if (warming) BeginWarmProgress();
+-            Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile, KeepWarmCache.Checked);
++            else
++            {
++                try { playReport = ExoLauncher.CreatePlayReport(folder, fixture); }
++                catch (Exception) { playReport = null; } // Diagnostic storage never prevents Play.
++                ClearPlayPointer();
++                try { playPointer = Path.GetTempFileName(); }
++                catch (Exception) { playPointer = null; }
++                reportAvailable = false;
++                CrashReportLink.Visible = CrashReportLink.Enabled = false;
++                LayoutFooter();
++            }
++            Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile, KeepWarmCache.Checked,
++                warming ? null : playReport, warming ? null : playPointer);
+             command = started;
+             PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = false;
+             SetStatus(warming ? "Reading the recorded shader cache..." : "Starting EXO Renderer...");
+@@ -523,14 +651,14 @@
+                             else
+                                 SetStatus("Warm stopped (code " + code + ")." + (last.Length > 0 ? last : " See the setup steps in README.md."));
+                         }
+-                        else SetStatus(code == 0 ? "" : "Play exited with code " + code + ". Open EXO Setup.cmd to check this installation.");
++                        else FinishPlay(code);
+                     });
+                 }
+                 catch (InvalidOperationException) { }
+             };
+             command.EnableRaisingEvents = true;
+         }
+-        catch (Exception e) { Finished(); Error(e.Message); }
++        catch (Exception e) { Finished(); ClearPlayPointer(); Error(e.Message); }
+     }
+     private void Finished()
+     {
+@@ -545,6 +673,7 @@
+             if (readiness != null) { readiness.Dispose(); readiness = null; }
+             if (setup != null) { setup.Dispose(); setup = null; }
+             EndWarmProgress();
++            ClearPlayPointer();
+             warmTimer.Dispose();
+             if (command != null) { command.Dispose(); command = null; }
+             tip.Dispose();
+@@ -1420,6 +1549,37 @@
+                         "wrapper exit code was not shown");
+             }
+             checks.Add("the launcher shows a nonzero wrapper exit code and re-enables the controls");
++            File.WriteAllText(Path.Combine(folder, ExoLauncher.Play), "@echo off\r\nexit /b -1073741819\r\n");
++            using (var win = new LauncherWindow(folder, prefs, true))
++            {
++                win.StartPosition = FormStartPosition.Manual;
++                win.Location = new Point(-24000, -24000);
++                win.ShowInTaskbar = false;
++                win.Opacity = 0;
++                win.Show();
++                win.PlayButton.PerformClick();
++                PumpUntil(delegate { return win.PlayButton.Enabled; }, "Access-violation fixture did not finish.");
++                Require(win.StatusText.Contains("Access violation") && win.StatusText.Contains("0xC0000005") &&
++                    win.StatusText.Contains("-1073741819") && win.CrashReportLink.Visible && win.CrashReportLink.Enabled,
++                    "Access violation was not classified with its signed and hexadecimal codes and report link.");
++                win.OpenCrashReport();
++                string savedReport = win.OpenedReportForCheck;
++                Require(savedReport != null && File.ReadAllText(savedReport).Contains("-1073741819 (0xC0000005)"),
++                    "The report action did not select the matching persisted report.");
++                Require(win.CrashReportLink.Bottom < win.FluxerButton.Top,
++                    "The crash-report action overlaps the footer.");
++                using (var bmp = new Bitmap(win.Width, win.Height))
++                {
++                    win.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
++                    bmp.Save(Path.Combine(resultDir, "launcher-crash-preview.png"), ImageFormat.Png);
++                }
++                File.WriteAllText(Path.Combine(folder, ExoLauncher.Play), "@echo off\r\nexit /b 0\r\n");
++                win.PlayButton.PerformClick();
++                PumpUntil(delegate { return win.PlayButton.Enabled; }, "Normal-exit fixture did not finish.");
++                Require(win.StatusText == "" && !win.CrashReportLink.Visible && File.Exists(savedReport),
++                    "Normal exit must clear the error action without deleting the prior crash report.");
++            }
++            checks.Add("native signed access-violation exit reaches GUI classification and the matching report action; normal exit preserves the previous report and clears the action");
+             File.Delete(Path.Combine(folder, "qa.release"));
+             File.WriteAllLines(Path.Combine(folder, ExoLauncher.Warm), new[] {
+                 "@echo off", "> \"%EXO_WARM_PROGRESS_FILE%\" echo active", ">> \"%EXO_WARM_PROGRESS_FILE%\" echo Worker 40 / 80 attempted. 40 built.",
+@@ -1494,3 +1654,4 @@
+         return code;
+     }
+ }
++
+--- a/package/EXO-Launcher/Compatibility/Existing-Profile.cmd
++++ b/package/EXO-Launcher/Compatibility/Existing-Profile.cmd
+@@ -79,17 +79,8 @@
+ exit /b %errorlevel%
+ :play
+ if /i "%~1"=="--check" goto check
+-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Run-Warm.ps1" -BeforePlay
+-set "EXO_WARM_RESULT=%errorlevel%"
+-if not "%EXO_WARM_RESULT%"=="0" exit /b %EXO_WARM_RESULT%
+-if not defined VICTORY_LOG_FILE set "VICTORY_LOG_FILE=%EXO_RUN_DIR%exo-renderer.log"
+-if not defined VICTORY_DIAG_LOG_PATH set "VICTORY_DIAG_LOG_PATH=%EXO_RUN_DIR%exo-diagnostics.log"
+-if not defined EXO_SESSION_TRANSCRIPT set "EXO_SESSION_TRANSCRIPT=nul"
+-echo Starting EXO Renderer.
+-call "%EXO_PLAY_COMMAND%" %* >"%EXO_SESSION_TRANSCRIPT%" 2>&1
+-set "EXO_RESULT=%errorlevel%"
+-if not "%EXO_RESULT%"=="0" echo EXO Renderer exited with code %EXO_RESULT%. Check the renderer diagnostics. 1>&2
+-exit /b %EXO_RESULT%
++"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Run-Play.ps1" %*
++exit /b %errorlevel%
+ :legacy
+ if not defined EXO_SESSION_TRANSCRIPT set "EXO_SESSION_TRANSCRIPT=%EXO_RELEASE%\EXO-Launcher\Warm\exo-full-warm.log"
+ echo Starting the installed full warm operation.
+@@ -103,3 +94,4 @@
+ echo EXO installed profile folder "%EXO_INSTALLED_LAUNCHER_DIR%"
+ "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command "$v=(& $env:EXO_RENDERER --version); if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}; $n=[regex]::Match(($v -join ' '),'\d+\.\d+\.\d+'); if(-not $n.Success){exit 3}; Write-Output ('EXO Renderer version '+$n.Value)"
+ exit /b %errorlevel%
++
+--- /dev/null
++++ b/package/EXO-Launcher/Compatibility/Run-Play.ps1
+@@ -0,0 +1,353 @@
++#Requires -Version 5.1
++[CmdletBinding()]
++param([Parameter(ValueFromRemainingArguments=$true)][string[]]$RendererArguments = @())
++
++# Diagnostic wrapper only. The existing warm and Play profile remain the source
++# of runtime policy; this script never repairs or removes cache/save content.
++$ErrorActionPreference = 'Stop'
++$utf8 = [Text.UTF8Encoding]::new($false)
++$started = [DateTime]::UtcNow
++$session = $null
++$report = $null
++$transcript = $null
++$mirror = $null
++$consoleBytes = 0L
++$consoleLimit = 8MB
++$consoleTruncated = $false
++$consoleRotations = 0
++$warnings = [Collections.Generic.List[string]]::new()
++$stage = 'preparation'
++$code = 1
++$launchError = ''
++$runtimeStarted = $false
++$memory = [Collections.Generic.List[object]]::new()
++# A renderer can invoke its normal restart command with inherited environment.
++# Consume only paths this wrapper explicitly marked as its own defaults; keep
++# caller-selected EXO/VICTORY log overrides intact.
++if ($env:EXO_DIAGNOSTIC_AUTO_LOG -and $env:VICTORY_LOG_FILE -ceq $env:EXO_DIAGNOSTIC_AUTO_LOG -and !$env:EXO_LOG_FILE) {
++    $env:VICTORY_LOG_FILE = $null
++}
++if ($env:EXO_DIAGNOSTIC_AUTO_DETAIL -and $env:VICTORY_DIAG_LOG_PATH -ceq $env:EXO_DIAGNOSTIC_AUTO_DETAIL -and !$env:EXO_DIAGNOSTIC_LOG) {
++    $env:VICTORY_DIAG_LOG_PATH = $null
++}
++if ($env:EXO_DIAGNOSTIC_AUTO_PREPLAY -and $env:EXO_PREPLAY_TRANSCRIPT -ceq $env:EXO_DIAGNOSTIC_AUTO_PREPLAY) {
++    $env:EXO_PREPLAY_TRANSCRIPT = $null
++}
++$env:EXO_DIAGNOSTIC_AUTO_LOG = $null
++$env:EXO_DIAGNOSTIC_AUTO_DETAIL = $null
++$env:EXO_DIAGNOSTIC_AUTO_PREPLAY = $null
++$originalTranscript = $env:EXO_SESSION_TRANSCRIPT
++
++function Add-Warning([string]$Message) {
++    if (!$warnings.Contains($Message)) { $warnings.Add($Message) }
++}
++function Open-Log([string]$Path) {
++    if (!$Path -or $Path -ieq 'nul') { return $null }
++    try {
++        $stream = [IO.File]::Open($Path,[IO.FileMode]::Create,[IO.FileAccess]::Write,
++            [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
++        $writer = [IO.StreamWriter]::new($stream,$utf8)
++        $writer.AutoFlush = $true
++        return $writer
++    } catch { Add-Warning ('Could not write log: '+$Path); return $null }
++}
++function Start-Session([string]$Path) {
++    try {
++        $full = [IO.Path]::GetFullPath($Path)
++        if ([IO.Path]::GetFileName($full) -cne 'crash-report.txt') { return $false }
++        $directory = [IO.Path]::GetDirectoryName($full)
++        [void][IO.Directory]::CreateDirectory($directory)
++        [IO.File]::WriteAllText($full,"EXO launch report`r`nStarted UTC: $($started.ToString('o'))`r`nLaunch in progress.`r`n",$utf8)
++        $script:session = $directory
++        $script:report = $full
++        return $true
++    } catch { return $false }
++}
++function Write-Transcript([string]$Line,[bool]$Display) {
++    if ($Display) { [Console]::WriteLine($Line) }
++    # An explicit caller-requested transcript retains its original full-capture
++    # behavior. The default session log retains the newest two 8 MiB segments.
++    if ($mirror) {
++        try { $mirror.WriteLine($Line) }
++        catch {
++            try { $mirror.Dispose() } catch { }
++            $script:mirror = $null
++            Add-Warning 'Console logging stopped: explicit transcript'
++        }
++    }
++    if (!$transcript) { return }
++    if ($utf8.GetByteCount($Line) -gt $consoleLimit) {
++        $Line = '[EXO] Oversized line; final characters follow: '+$Line.Substring([math]::Max(0,$Line.Length-2097152))
++        $script:consoleTruncated = $true
++    }
++    $lineBytes = $utf8.GetByteCount($Line) + 2
++    if ($consoleBytes + $lineBytes -gt $consoleLimit) {
++        try {
++            $transcript.Dispose()
++            $script:transcript = $null
++            $current = Join-Path $session 'console.log'
++            $previous = Join-Path $session 'console.previous.log'
++            if ([IO.File]::Exists($previous)) { [IO.File]::Delete($previous) }
++            [IO.File]::Move($current,$previous)
++            $script:transcript = Open-Log $current
++            $script:consoleBytes = 0L
++            $script:consoleRotations++
++            $script:consoleTruncated = $true
++        } catch { Add-Warning 'Console rotation failed; subsequent session output could not be saved.' }
++    }
++    if ($transcript) {
++        try { $transcript.WriteLine($Line); $script:consoleBytes += $lineBytes }
++        catch {
++            try { $transcript.Dispose() } catch { }
++            $script:transcript = $null
++            Add-Warning 'Console logging stopped: session transcript'
++        }
++    }
++}
++function Invoke-LoggedCommand([string]$Command,[bool]$Display) {
++    $info = [Diagnostics.ProcessStartInfo]::new()
++    $info.FileName = [Environment]::SystemDirectory+'\cmd.exe'
++    $info.Arguments = '/d /v:off /s /c "'+$Command+' 2>&1"'
++    $info.UseShellExecute = $false
++    $info.CreateNoWindow = $false
++    $info.RedirectStandardOutput = $true
++    # stderr is merged in cmd, so one reader drains both streams without the
++    # stdout/stderr deadlock possible with sequential redirected-pipe readers.
++    $process = [Diagnostics.Process]::Start($info)
++    try {
++        while ($null -ne ($line = $process.StandardOutput.ReadLine())) {
++            Write-Transcript $line $Display
++        }
++        $process.WaitForExit()
++        return [int]$process.ExitCode
++    } finally { $process.Dispose() }
++}
++function Copy-LogTail([string]$Source,[string]$Name) {
++    if (!$session -or !$Source -or $Source -ieq 'nul') { return }
++    $destination = Join-Path $session $Name
++    try {
++        if ([IO.Path]::GetFullPath($Source) -ieq $destination -or ![IO.File]::Exists($Source)) { return }
++        $sourceStream = [IO.File]::Open($Source,[IO.FileMode]::Open,[IO.FileAccess]::Read,
++            [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
++        try {
++            $output = [IO.File]::Open($destination,[IO.FileMode]::Create,[IO.FileAccess]::Write,[IO.FileShare]::Read)
++            try {
++                if ($sourceStream.Length -gt 4MB) {
++                    [void]$sourceStream.Seek(-4MB,[IO.SeekOrigin]::End)
++                    Add-Warning ($Name+' contains only the final 4 MiB of the explicitly selected log.')
++                }
++                $sourceStream.CopyTo($output)
++            } finally { $output.Dispose() }
++        } finally { $sourceStream.Dispose() }
++    } catch { Add-Warning ('Could not preserve log: '+$Source) }
++}
++function Get-Drivers {
++    $result = [Collections.Generic.List[object]]::new()
++    try {
++        $directx = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\DirectX')
++        if ($directx) {
++            try {
++                foreach ($name in ($directx.GetSubKeyNames() | Select-Object -First 16)) {
++                    $key = $directx.OpenSubKey($name)
++                    if (!$key) { continue }
++                    try {
++                        $version = $key.GetValue('DriverVersion')
++                        if ($null -ne $version) {
++                            $result.Add([ordered]@{description=[string]$key.GetValue('Description');
++                                vendor=[string]$key.GetValue('VendorId');device=[string]$key.GetValue('DeviceId');
++                                driver_version=[string]$version;umd_version=[string]$key.GetValue('UMDVersion')})
++                        }
++                    } finally { $key.Dispose() }
++                }
++            } finally { $directx.Dispose() }
++        }
++    } catch { Add-Warning 'Display-driver metadata could not be read.' }
++    return ,$result.ToArray()
++}
++function Record-Memory([string]$Phase) {
++    try {
++        if (-not ('Exo.PlayDiagnostics.Memory' -as [type])) {
++            Add-Type -TypeDefinition @'
++using System;
++using System.Runtime.InteropServices;
++namespace Exo.PlayDiagnostics {
++    public static class Memory {
++        [StructLayout(LayoutKind.Sequential)]
++        public struct Status {
++            public uint Length, Load;
++            public ulong TotalPhysical, AvailablePhysical, CommitLimit, AvailableCommit;
++            public ulong TotalVirtual, AvailableVirtual, ExtendedVirtual;
++        }
++        [DllImport("kernel32.dll", SetLastError=true)]
++        private static extern bool GlobalMemoryStatusEx(ref Status value);
++        public static Status Read() {
++            Status value = new Status();
++            value.Length = (uint)Marshal.SizeOf(typeof(Status));
++            if (!GlobalMemoryStatusEx(ref value)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
++            return value;
++        }
++    }
++}
++'@
++        }
++        $value = [Exo.PlayDiagnostics.Memory]::Read()
++        $memory.Add([ordered]@{phase=$Phase;utc=[DateTime]::UtcNow.ToString('o');
++            physical_total_bytes=$value.TotalPhysical;physical_available_bytes=$value.AvailablePhysical;
++            reported_commit_limit_bytes=$value.CommitLimit;available_commit_bytes=$value.AvailableCommit;
++            memory_load_percent=$value.Load})
++    } catch { Add-Warning 'Memory snapshots were unavailable; diagnostic collection did not block Play.' }
++}
++function Save-Report {
++    if (!$report) { return }
++    $unsigned = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$code),0)
++    $hex = '0x'+$unsigned.ToString('X8')
++    $classification = if ($code -eq 0) { 'normal exit' }
++        elseif ($unsigned -eq 3221225477L) { if ($stage -eq 'runtime') { 'runtime access violation' } else { 'preparation access violation' } }
++        elseif ($code -in 130,1223 -or $unsigned -eq 3221225786L) { 'cancelled' }
++        else { 'launch or runtime failure' }
++    # Deliberately scoped: never collect the complete process environment.
++    $settings = [ordered]@{}
++    foreach ($name in @('EXO_KEEP_WARM_CACHE','EXO_SKIP_PRERECORDED','VICTORY_CONSOLE',
++        'VICTORY_MENU_FILE','VICTORY_CACHE_DIR','VICTORY_DATA_DIR','VICTORY_ADAPTER',
++        'VICTORY_COMMIT_FLOOR_MB','VICTORY_SKIP_BINK','VICTORY_FRAMEGEN','VICTORY_FSR_FRAMEGEN')) {
++        $value = [Environment]::GetEnvironmentVariable($name,'Process')
++        if ($null -ne $value) { $settings[$name] = $value }
++    }
++    $rendererVersion = ''
++    try { $rendererVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($env:EXO_RENDERER).FileVersion }
++    catch { Add-Warning 'Renderer file-version metadata could not be read.' }
++    $drivers = Get-Drivers
++    $record = [ordered]@{schema=1;started_utc=$started.ToString('o');ended_utc=[DateTime]::UtcNow.ToString('o');
++        stage=$stage;runtime_started=$runtimeStarted;exit_signed=[int]$code;exit_hex=$hex;classification=$classification;
++        package=$env:EXO_RELEASE;game=$env:VICTORY_GAME_DIR;renderer=$env:EXO_RENDERER;renderer_file_version=$rendererVersion;
++        selected_or_inherited_settings=$settings;drivers=$drivers;renderer_log=$env:VICTORY_LOG_FILE;
++        diagnostic_log=$env:VICTORY_DIAG_LOG_PATH;console_truncated=$consoleTruncated;console_rotations=$consoleRotations;
++        memory_snapshots=$memory.ToArray();graphics_profile_snapshot=$(if ([IO.File]::Exists((Join-Path $session 'selected-graphics-profile.txt'))) { Join-Path $session 'selected-graphics-profile.txt' } else { $null });
++        launch_error=$launchError;warnings=$warnings.ToArray()}
++    $lines = [Collections.Generic.List[string]]::new()
++    $lines.Add('EXO launch report')
++    $lines.Add('Started UTC: '+$record.started_utc)
++    $lines.Add('Ended UTC: '+$record.ended_utc)
++    $lines.Add('Stage: '+$stage)
++    $lines.Add('Runtime started: '+$runtimeStarted)
++    $lines.Add('Exit: '+$code+' ('+$hex+')')
++    $lines.Add('Result: '+$classification)
++    if ($unsigned -eq 3221225477L) {
++        $lines.Add('The process accessed an invalid memory address. This code alone does not identify the faulty component or prove a cache, driver, RAM, or installation problem.')
++    }
++    if ($launchError) { $lines.Add('Launch error: '+$launchError) }
++    $lines.Add('')
++    $lines.Add('Package: '+$env:EXO_RELEASE)
++    $lines.Add('Game folder: '+$env:VICTORY_GAME_DIR)
++    $lines.Add('Renderer: '+$env:EXO_RENDERER)
++    $lines.Add('Renderer file version: '+$rendererVersion)
++    $lines.Add('Renderer log: '+$env:VICTORY_LOG_FILE)
++    $lines.Add('Diagnostic log: '+$env:VICTORY_DIAG_LOG_PATH)
++    $lines.Add('Session files: '+$session)
++    $lines.Add('')
++    $lines.Add('Selected or inherited launch settings (the child profile applies additional defaults):')
++    foreach ($item in $settings.GetEnumerator()) { $lines.Add($item.Key+'='+$item.Value) }
++    foreach ($driver in $drivers) {
++        $lines.Add('Display driver: '+$driver.description+' | vendor '+$driver.vendor+' | device '+$driver.device+' | version '+$driver.driver_version+' | UMD '+$driver.umd_version)
++    }
++    foreach ($sample in $memory) {
++        $lines.Add('Memory '+$sample.phase+' UTC '+$sample.utc+': available physical '+$sample.physical_available_bytes+
++            ' bytes; available commit '+$sample.available_commit_bytes+' bytes; reported commit limit '+$sample.reported_commit_limit_bytes+' bytes.')
++    }
++    if ($memory.Count) { $lines.Add('These are boundary snapshots, not the peak or minimum during gameplay. They do not establish the cause of an access violation.') }
++    foreach ($warning in $warnings) { $lines.Add('Diagnostic note: '+$warning) }
++    if ($consoleTruncated) { $lines.Add('Console capture is bounded. Read console.previous.log followed by console.log for the retained final output. Rotations: '+$consoleRotations) }
++    $lines.Add('')
++    $lines.Add('No game saves or prepared cache were reset by diagnostic collection.')
++    [IO.File]::WriteAllText((Join-Path $session 'session.json'),($record | ConvertTo-Json -Depth 5),$utf8)
++    [IO.File]::WriteAllLines($report,$lines,$utf8)
++}
++
++try {
++    if ($env:EXO_DIAGNOSTIC_REPORT) { [void](Start-Session $env:EXO_DIAGNOSTIC_REPORT) }
++    if (!$session) {
++        $id = $started.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N')
++        $roots = @($env:EXO_DIAGNOSTICS_DIR)
++        if ($env:LOCALAPPDATA) { $roots += Join-Path $env:LOCALAPPDATA 'EXO Launcher\Diagnostics' }
++        try { $roots += Join-Path ([IO.Path]::GetTempPath()) 'EXO Launcher\Diagnostics' } catch { }
++        foreach ($directory in $roots) {
++            try {
++                if ($directory -and (Start-Session (Join-Path (Join-Path $directory $id) 'crash-report.txt'))) { break }
++            } catch { Add-Warning 'A diagnostic folder path was unavailable.' }
++        }
++    }
++    if ($session) {
++        if ($env:EXO_DIAGNOSTIC_POINTER) {
++            try {
++                # The GUI owns a unique, existing pointer. Never recreate it
++                # after that GUI has closed and removed its temporary file.
++                $pointerStream = [IO.File]::Open($env:EXO_DIAGNOSTIC_POINTER,[IO.FileMode]::Truncate,
++                    [IO.FileAccess]::Write,[IO.FileShare]::Read)
++                try { $pointerBytes=$utf8.GetBytes($report); $pointerStream.Write($pointerBytes,0,$pointerBytes.Length) }
++                finally { $pointerStream.Dispose() }
++            } catch { Add-Warning 'The launcher could not be notified of the report location.' }
++        }
++        $transcript = Open-Log (Join-Path $session 'console.log')
++        if (!$env:EXO_PREPLAY_TRANSCRIPT) {
++            $env:EXO_PREPLAY_TRANSCRIPT = Join-Path $session 'warm.log'
++            $env:EXO_DIAGNOSTIC_AUTO_PREPLAY = $env:EXO_PREPLAY_TRANSCRIPT
++        }
++    } else {
++        Add-Warning 'A persistent session directory could not be created.'
++        [Console]::Error.WriteLine('EXO could not create a crash-report folder. The game launch will continue.')
++    }
++    # GUI routing identifies this one launch, never a later inherited restart.
++    $env:EXO_DIAGNOSTIC_REPORT = $null
++    $env:EXO_DIAGNOSTIC_POINTER = $null
++    try {
++        if ($originalTranscript -and $originalTranscript -ine 'nul' -and
++            (!$session -or [IO.Path]::GetFullPath($originalTranscript) -ine (Join-Path $session 'console.log'))) {
++            $mirror = Open-Log $originalTranscript
++        }
++    } catch { Add-Warning 'The explicitly selected console log path was unavailable.' }
++    $fallback = if ($session) { $session } else { $env:EXO_RUN_DIR }
++    if (!$env:VICTORY_LOG_FILE) {
++        $env:VICTORY_LOG_FILE = Join-Path $fallback $(if ($session) { 'renderer.log' } else { 'exo-renderer.log' })
++        $env:EXO_DIAGNOSTIC_AUTO_LOG = $env:VICTORY_LOG_FILE
++    }
++    if (!$env:VICTORY_DIAG_LOG_PATH) {
++        $env:VICTORY_DIAG_LOG_PATH = Join-Path $fallback $(if ($session) { 'renderer-diagnostics.log' } else { 'exo-diagnostics.log' })
++        $env:EXO_DIAGNOSTIC_AUTO_DETAIL = $env:VICTORY_DIAG_LOG_PATH
++    }
++    $env:EXO_DIAGNOSTIC_WARM_SCRIPT = Join-Path $PSScriptRoot 'Run-Warm.ps1'
++    Record-Memory 'before_preparation'
++    Write-Transcript '[EXO] Checking shader preparation.' $true
++    $code = Invoke-LoggedCommand '"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%EXO_DIAGNOSTIC_WARM_SCRIPT%" -BeforePlay' $true
++    if ($code -eq 0) {
++        $stage = 'runtime'
++        $arguments = [Collections.Generic.List[string]]::new()
++        for ($i=0;$i -lt $RendererArguments.Count;$i++) {
++            $name = 'EXO_DIAGNOSTIC_ARG_'+$i
++            [Environment]::SetEnvironmentVariable($name,$RendererArguments[$i],'Process')
++            $arguments.Add('"%'+$name+'%"')
++        }
++        Write-Transcript '[EXO] Starting renderer.' $true
++        Record-Memory 'before_runtime'
++        $runtimeStarted = $true
++        $code = Invoke-LoggedCommand ('"%EXO_PLAY_COMMAND%" '+[string]::Join(' ',$arguments)) (!$session)
++    }
++} catch {
++    $launchError = $_.Exception.Message
++    $code = 1
++    [Console]::Error.WriteLine('EXO could not start or observe Play: '+$launchError)
++} finally {
++    Record-Memory 'after_child_exit'
++    foreach ($writer in @($transcript,$mirror)) { if ($writer) { try { $writer.Dispose() } catch { } } }
++    Copy-LogTail $env:VICTORY_LOG_FILE 'renderer.log'
++    Copy-LogTail $env:VICTORY_DIAG_LOG_PATH 'renderer-diagnostics.log'
++    Copy-LogTail $env:EXO_PREPLAY_TRANSCRIPT 'warm.log'
++    Copy-LogTail $env:VICTORY_MENU_FILE 'selected-graphics-profile.txt'
++    try { Save-Report }
++    catch { [Console]::Error.WriteLine('EXO could not finish the crash report: '+$_.Exception.Message) }
++    if ($code -ne 0) {
++        $unsigned = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$code),0)
++        [Console]::Error.WriteLine('EXO Play stopped with code '+$code+' (0x'+$unsigned.ToString('X8')+').')
++        if ($report -and [IO.File]::Exists($report)) { [Console]::Error.WriteLine('Crash report: '+$report) }
++    }
++}
++exit $code
+--- a/package/EXO-Launcher/Compatibility/Play-Profile.cmd
++++ b/package/EXO-Launcher/Compatibility/Play-Profile.cmd
+@@ -1,7 +1,13 @@
+ @echo off
+ setlocal EnableExtensions DisableDelayedExpansion
+ set "ROOT=%VICTORY_GAME_DIR%"
+-if not defined VICTORY_CONSOLE set "VICTORY_CONSOLE=series-x"
++rem Use the 1080p title workload unless the caller or saved F1 output selects another mode.
++rem Explicit native 1440p / 1080p render patches require the Series X title workload.
++if not defined VICTORY_CONSOLE (
++    set "VICTORY_CONSOLE=series-s"
++    if "%VICTORY_NATIVE_1440P%"=="1" set "VICTORY_CONSOLE=series-x"
++    if "%VICTORY_RENDER_1080P%"=="1" set "VICTORY_CONSOLE=series-x"
++)
+ if not defined VICTORY_NATIVE_1440P set "VICTORY_NATIVE_1440P=0"
+ if not defined VICTORY_CACHE_DIR set "VICTORY_CACHE_DIR=%LOCALAPPDATA%\FuzeEXO\cache"
+ if not defined VICTORY_MENU_FILE set "VICTORY_MENU_FILE=%EXO_RELEASE%\EXO-Launcher\exo-settings.txt"
+@@ -164,3 +170,4 @@
+ :preplay_preview
+ "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Prepare-ColdShaders.ps1" -WarmPreview
+ exit /b %errorlevel%
++
+--- a/update_launcher_manifest.py
++++ b/update_launcher_manifest.py
+@@ -1,4 +1,4 @@
+-"""Bind the required launcher support files in an assembled private .5 package.
++"""Bind the required launcher support files in an assembled private .6 package.
+ 
+ The caller assembles and reviews the complete package first. This helper only
+ updates its Components/manifest.json; it never installs, launches or publishes.
+@@ -14,6 +14,7 @@
+     "EXO-Launcher/Compatibility/Run-Warm.ps1",
+     "EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1",
+     "EXO-Launcher/Compatibility/Existing-Profile.cmd",
++    "EXO-Launcher/Compatibility/Run-Play.ps1",
+     "EXO-Launcher/Compatibility/Play-Profile.cmd",
+     "EXO-Launcher/Compatibility/Ensure-Ready.cmd",
+     "Tools/Play-Native60.ps1",

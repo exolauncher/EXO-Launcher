@@ -1,15 +1,28 @@
 {
-  "schema": 1,
-  "scope": "Retained renderer recipe/patch lineage and stable product identities; no new renderer build or compiled payloads in this archive",
+  "schema": 2,
+  "source_release_version": "2026.12.04.6",
+  "scope": "Reviewed renderer/coordinator build and corresponding source; gameplay qualification remains pending separately",
+  "native_pair_products": {
+    "EXO-Runtime/EXO-Renderer.exe": {
+      "bytes": 16140800,
+      "sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3"
+    },
+    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
+      "bytes": 4123136,
+      "sha256": "a51be1fd2a153e482ce6367fa56156a561d0601723a2968b3fee4dd4258b43f8"
+    }
+  },
+  "coordinator_renderer_sha256": "d3b9f19e81e0f0724b311a371107d816c05231f90d6280ad5de08a870c8a25a3",
+  "corresponding_source_archive": {
+    "path": "Runtime-build-recipe/EXO-Native-Source-v2026.12.04.6.zip",
+    "bytes": 8882222,
+    "sha256": "ac524c49fd3b98c6f15fc24c4d55d1d0b5c91973af1bf808b80c7787f91d399d"
+  },
   "recipe_archive": {
-    "name": "FuzeEXO-Source-v2026.12.03.5-performance.zip",
+    "path": "Runtime-build-recipe/FuzeEXO-Source-v2026.12.03.5-performance.zip",
     "bytes": 1054182,
     "sha256": "79e1ba040dfd0c7ab368b7870ff63fa4a02feec74e9d53e0fa957e0779127643",
-    "members": 76,
-    "kind": "build recipes, patches, upstream file inventory and revision pin; not a materialized Rust tree",
-    "source_manifest_sha256": "85996a8366601300158e06d327494b8cee74a2eac571b73adf8ec1f6be173d75",
-    "path": "Runtime-build-recipe/FuzeEXO-Source-v2026.12.03.5-performance.zip",
-    "included_byte_identically": true
+    "kind": "Unchanged historical build recipe and patch bundle"
   },
   "upstream": {
     "project": "ToLIManl/VIctory-Hydra",
@@ -17,17 +30,21 @@
     "files": 448,
     "tree_sha256": "3ddf06e991a8581916c09a743c7524b4d1960eb54e4ec363fa51c8257c202d99"
   },
-  "stable_products": [
-    {
-      "name": "EXO-Runtime/EXO-Renderer.exe",
+  "previous_products": {
+    "EXO-Runtime/EXO-Renderer.exe": {
+      "bytes": 16140800,
       "sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea"
     },
-    {
-      "name": "EXO-Launcher/Warm/EXO Warm Coordinator.exe",
+    "EXO-Launcher/Warm/EXO Warm Coordinator.exe": {
+      "bytes": 4122112,
       "sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"
     }
-  ],
-  "new_renderer_build_performed_for_this_gui_release": false,
-  "public_runtime_distribution_authorized_by_this_document": false,
-  "source_release_version": "2026.12.04.5"
+  },
+  "native_source_review": {
+    "archive_members": 940,
+    "verified_inventory_rows": 939,
+    "provenance_member": "provenance/source-to-products.json",
+    "qa_member": "qa-receipt.json",
+    "native_build_only": true
+  }
 }

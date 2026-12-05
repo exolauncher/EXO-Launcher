@@ -1,0 +1,458 @@
+{
+  "schema": 1,
+  "version": "2026.12.04.5",
+  "files": [
+    {
+      "path": "Components/DXC/LLVM-and-DirectX-notices.txt",
+      "bytes": 29241,
+      "sha256": "27a49e35d1da96eba18fba54bc882667ff0ff8c0254f16f2b6e165d605ba7df8"
+    },
+    {
+      "path": "Components/DXC/Windows-SDK-license.rtf",
+      "bytes": 248573,
+      "sha256": "0f4a26ac9dc50066f8a1bfeaaf3f092d1b9e4791df5487b9f3c31e7c3dc4d7f5"
+    },
+    {
+      "path": "Components/DXC/dxcompiler.dll",
+      "bytes": 14261192,
+      "sha256": "5da37a35d53123274e2e4e7e247148350871df8ae9ecc05778bf2ac2057932be"
+    },
+    {
+      "path": "Components/DXC/dxil.dll",
+      "bytes": 1503656,
+      "sha256": "ba2f78f784b39b6e1af3a90ec99ab794953b09f4f617a5db765f800bec22d360"
+    },
+    {
+      "path": "Components/FidelityFX/amd-fidelityfx-license.md",
+      "bytes": 65770,
+      "sha256": "32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb"
+    },
+    {
+      "path": "Components/FidelityFX/amd_fidelityfx_framegeneration_dx12.dll",
+      "bytes": 29679376,
+      "sha256": "e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6"
+    },
+    {
+      "path": "Components/FidelityFX/amd_fidelityfx_loader_dx12.dll",
+      "bytes": 39184,
+      "sha256": "e2191d3c0828be45eb8affd4e3ec0378f2293adc345b772a7170edcf3b021ecb"
+    },
+    {
+      "path": "Components/FidelityFX/amd_fidelityfx_upscaler_dx12.dll",
+      "bytes": 57664272,
+      "sha256": "aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace"
+    },
+    {
+      "path": "Components/FidelityFX/msvcp140.dll",
+      "bytes": 557728,
+      "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+    },
+    {
+      "path": "Components/FidelityFX/vcruntime140.dll",
+      "bytes": 124544,
+      "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+    },
+    {
+      "path": "Components/FidelityFX/vcruntime140_1.dll",
+      "bytes": 49792,
+      "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+    },
+    {
+      "path": "Components/Streamline/msvcp140.dll",
+      "bytes": 557728,
+      "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+    },
+    {
+      "path": "Components/Streamline/nis.license.txt",
+      "bytes": 1199,
+      "sha256": "f80ecfbce8a84a5b4c1c59dc5a9f0ee9cf5a989c9fba3a9486ee874f7595a454"
+    },
+    {
+      "path": "Components/Streamline/nvngx_dlss.dll",
+      "bytes": 58956912,
+      "sha256": "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e"
+    },
+    {
+      "path": "Components/Streamline/nvngx_dlss.license.txt",
+      "bytes": 26727,
+      "sha256": "3027f23ca5a46dd9cb8183fbd522983a86f64d7daac5982912bf9f214671f294"
+    },
+    {
+      "path": "Components/Streamline/nvngx_dlssg.dll",
+      "bytes": 7506544,
+      "sha256": "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7"
+    },
+    {
+      "path": "Components/Streamline/reflex.license.txt",
+      "bytes": 20504,
+      "sha256": "ebf83c07fb3b2939908c3795d887afde3161c89a28ba391724efc784ce1bdabe"
+    },
+    {
+      "path": "Components/Streamline/sl.common.dll",
+      "bytes": 843904,
+      "sha256": "38eea3b4209afc455636ea372b5933d65fcc13becec6c84d101dcfc4d8648f75"
+    },
+    {
+      "path": "Components/Streamline/sl.dlss.dll",
+      "bytes": 422016,
+      "sha256": "18871eea87c90345da97d8109faa81ea7d5840e8d99b51b55b0e46cfa177f84e"
+    },
+    {
+      "path": "Components/Streamline/sl.dlss_g.dll",
+      "bytes": 637056,
+      "sha256": "3ed9538df724993bea8a050195a6a78b9c8c8a566d5b05ade477aab3c390e90f"
+    },
+    {
+      "path": "Components/Streamline/sl.interposer.dll",
+      "bytes": 652928,
+      "sha256": "b1d7395aebd7b9722841d64dcf7433680020b6a8e421f851c16d5ba0c2182edf"
+    },
+    {
+      "path": "Components/Streamline/sl.pcl.dll",
+      "bytes": 360064,
+      "sha256": "5698c38e722318681f215c9fe68e45b9bedd51378acc699d8eee26e961e57770"
+    },
+    {
+      "path": "Components/Streamline/sl.reflex.dll",
+      "bytes": 388736,
+      "sha256": "443577e869352436ff7ec8f4d9c90418d3e95368436ce219261e0f4f07a38122"
+    },
+    {
+      "path": "Components/Streamline/streamline-license.txt",
+      "bytes": 1591,
+      "sha256": "7b6f23e7d6f3ad6292f9308d2b42cdc3d82ae4e9b2abb55f230279d83bedd43d"
+    },
+    {
+      "path": "Components/Streamline/third-party-licenses.md",
+      "bytes": 14682,
+      "sha256": "cb251639994465f31d2178c16acedf1ff4f9cef1c370a09782ed36d4c86c1dca"
+    },
+    {
+      "path": "Components/Streamline/vcruntime140.dll",
+      "bytes": 124544,
+      "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+    },
+    {
+      "path": "Components/Streamline/vcruntime140_1.dll",
+      "bytes": 49792,
+      "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+    },
+    {
+      "path": "Components/VC-Runtime/ThirdPartyNotices.txt",
+      "bytes": 7043986,
+      "sha256": "782815bd1256f9ad798211eee4b0e574ddd113bd07700c6921ab25c591fbcda7"
+    },
+    {
+      "path": "Components/manifest.json",
+      "bytes": 11651,
+      "sha256": "ac8a24263ae89b8f8dfce488910f067b947cf801ace9f6644a62385913810a41"
+    },
+    {
+      "path": "EXO Launcher.cmd",
+      "bytes": 121,
+      "sha256": "a1fea85fab7d8aa2c154f9aacf482cabf7b17a82622a1d6d298c12b000f917af"
+    },
+    {
+      "path": "EXO Launcher.exe",
+      "bytes": 73216,
+      "sha256": "2b4c7b377d8ced85a116d4ec31741ad1cc0c16c236ca66c6fee0c443e1121f2c"
+    },
+    {
+      "path": "EXO Setup.cmd",
+      "bytes": 598,
+      "sha256": "b6dcb0c0dbf80c56a3eb5ecdcaa3a7ce6c967d4ea15be61ee34315c68de4f231"
+    },
+    {
+      "path": "EXO Warm Shaders.cmd",
+      "bytes": 117,
+      "sha256": "abc6d7558ca7b89a88145ef224096a57e04d66841de6fed7fb409cf54d23bf7d"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Ensure-Ready.cmd",
+      "bytes": 588,
+      "sha256": "8f67bb03d365747a580b74575dc29532052b02a1dcfcd9d5be72b4b47d26b62f"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Existing-Profile.cmd",
+      "bytes": 6678,
+      "sha256": "6e9e4e4632c5c37ec276976192153601e2fe0eb8fba6c1c8d34ff87d857bc941"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Full-Warm.cmd",
+      "bytes": 264,
+      "sha256": "73fc7b6ccbe3bca6f4afbb079cfa4b6859d64ac7ebad1719383ecfbe5796dff8"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Import-LegacyRecipes.ps1",
+      "bytes": 1192,
+      "sha256": "127d3bbbfdbab126a2c5eede4113f65b61163214e87858e12b5831cb6213e897"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/LegacyRecipes.cs",
+      "bytes": 10036,
+      "sha256": "21a7a36c71983e88e7c70e0d332edb2f612ecebf93093a2ebdf749448127eed3"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Persistent-WarmCache.ps1",
+      "bytes": 13359,
+      "sha256": "9e6a594ee68ab8dca2bcf584c4217279b12c1e81c04e40245f79e9ef1e0bfc95"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Play-Profile.cmd",
+      "bytes": 10733,
+      "sha256": "63172583d1a0a40506043adf3002360038156a87ca0c2c6e9256f4530c7d49cf"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1",
+      "bytes": 13591,
+      "sha256": "01f5bc06ba9a42ae3a03ee644e3ee72eea0bef78c190117ef0f34ce96695e167"
+    },
+    {
+      "path": "EXO-Launcher/Compatibility/Run-Warm.ps1",
+      "bytes": 16595,
+      "sha256": "715aac0926447380f798cfc9bf8b360e775b4ee9993d2ea844db7b4557666b23"
+    },
+    {
+      "path": "EXO-Launcher/EXO Launcher.cmd",
+      "bytes": 120,
+      "sha256": "0b35c2160aeb2746c428c26bdbaf2086c903bc17f20c14ed1b19533c156b3e38"
+    },
+    {
+      "path": "EXO-Launcher/EXO Warm Shaders.cmd",
+      "bytes": 116,
+      "sha256": "58d6af50bcf1daf0c43733460e06770492a76b100b94ecaba6cb380a6ca44197"
+    },
+    {
+      "path": "EXO-Launcher/Play-With-Cinematics.cmd",
+      "bytes": 128,
+      "sha256": "06151d58e43160292328c25cc00e7b379d8c7bc1556b356979b53802642b76b8"
+    },
+    {
+      "path": "EXO-Launcher/Warm/D3D12/D3D12Core.dll",
+      "bytes": 3328032,
+      "sha256": "8a23d826b25b4329522ff451cb52b7f2b34d7f2913cfeb878371ce8bd765fe2d"
+    },
+    {
+      "path": "EXO-Launcher/Warm/D3D12/microsoft-d3d12-license.txt",
+      "bytes": 13147,
+      "sha256": "5239850894610071566f7ecee0b751fde43c862032d92b99d7d0f596b3433ebd"
+    },
+    {
+      "path": "EXO-Launcher/Warm/EXO Warm Coordinator.exe",
+      "bytes": 4122112,
+      "sha256": "f32bd0bc1c58cc62a58322ed0d430820fd6fc9125239fbd4b269bd85f929f9e1"
+    },
+    {
+      "path": "EXO-Launcher/Warm/concrt140.dll",
+      "bytes": 324208,
+      "sha256": "2405355f0a58067b258f8df33c327e3a3d716eaac5a3a5aebb757842d85bd376"
+    },
+    {
+      "path": "EXO-Launcher/Warm/msvcp140.dll",
+      "bytes": 557728,
+      "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+    },
+    {
+      "path": "EXO-Launcher/Warm/msvcp140_1.dll",
+      "bytes": 35952,
+      "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"
+    },
+    {
+      "path": "EXO-Launcher/Warm/msvcp140_2.dll",
+      "bytes": 280200,
+      "sha256": "3ea06f0ee098b4823cb79599df3780e7f23cce52c19aac31d2a0d47efe33a5e9"
+    },
+    {
+      "path": "EXO-Launcher/Warm/msvcp140_atomic_wait.dll",
+      "bytes": 50304,
+      "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479"
+    },
+    {
+      "path": "EXO-Launcher/Warm/msvcp140_codecvt_ids.dll",
+      "bytes": 31872,
+      "sha256": "f2069a52880ec885ee7f0511186100eb7fada0411a2b4948fafea7735b878a18"
+    },
+    {
+      "path": "EXO-Launcher/Warm/vccorlib140.dll",
+      "bytes": 352384,
+      "sha256": "19839407c3fdbc824e5bce189bf68ddf8097f12ec28b757797ffa0415c144ddd"
+    },
+    {
+      "path": "EXO-Launcher/Warm/vcruntime140.dll",
+      "bytes": 124544,
+      "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+    },
+    {
+      "path": "EXO-Launcher/Warm/vcruntime140_1.dll",
+      "bytes": 49792,
+      "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+    },
+    {
+      "path": "EXO-Launcher/Warm/vcruntime140_threads.dll",
+      "bytes": 38528,
+      "sha256": "219915cf20822f34d5e7c1fdd4e21ae7f3396881096c51036225fb8f84b47afa"
+    },
+    {
+      "path": "EXO-Launcher/exo-controls.txt",
+      "bytes": 538,
+      "sha256": "5b2179bbdb1f21e4cf2564927dc8f193bd609709c5691c24ec9cd3d5c351bd08"
+    },
+    {
+      "path": "EXO-Launcher/exo-settings.txt",
+      "bytes": 277,
+      "sha256": "5ebabada87deb4bed0165c31290a73cd195cc3290764f5761f49525b46bec895"
+    },
+    {
+      "path": "EXO-Runtime/D3D12/D3D12Core.dll",
+      "bytes": 3328032,
+      "sha256": "8a23d826b25b4329522ff451cb52b7f2b34d7f2913cfeb878371ce8bd765fe2d"
+    },
+    {
+      "path": "EXO-Runtime/D3D12/microsoft-d3d12-license.txt",
+      "bytes": 13147,
+      "sha256": "5239850894610071566f7ecee0b751fde43c862032d92b99d7d0f596b3433ebd"
+    },
+    {
+      "path": "EXO-Runtime/EXO-BCPack-v1.bin",
+      "bytes": 77982,
+      "sha256": "1f1d4760419202bb5672f0c428ce51e456b5d08fbaec8f371d043fd94e01c36b"
+    },
+    {
+      "path": "EXO-Runtime/EXO-Renderer.exe",
+      "bytes": 16140800,
+      "sha256": "dfda1318330a110cf69da09d68168619b076f19893eda058da6d3d2012ddaaea"
+    },
+    {
+      "path": "EXO-Runtime/concrt140.dll",
+      "bytes": 324208,
+      "sha256": "2405355f0a58067b258f8df33c327e3a3d716eaac5a3a5aebb757842d85bd376"
+    },
+    {
+      "path": "EXO-Runtime/msvcp140.dll",
+      "bytes": 557728,
+      "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+    },
+    {
+      "path": "EXO-Runtime/msvcp140_1.dll",
+      "bytes": 35952,
+      "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"
+    },
+    {
+      "path": "EXO-Runtime/msvcp140_2.dll",
+      "bytes": 280200,
+      "sha256": "3ea06f0ee098b4823cb79599df3780e7f23cce52c19aac31d2a0d47efe33a5e9"
+    },
+    {
+      "path": "EXO-Runtime/msvcp140_atomic_wait.dll",
+      "bytes": 50304,
+      "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479"
+    },
+    {
+      "path": "EXO-Runtime/msvcp140_codecvt_ids.dll",
+      "bytes": 31872,
+      "sha256": "f2069a52880ec885ee7f0511186100eb7fada0411a2b4948fafea7735b878a18"
+    },
+    {
+      "path": "EXO-Runtime/vccorlib140.dll",
+      "bytes": 352384,
+      "sha256": "19839407c3fdbc824e5bce189bf68ddf8097f12ec28b757797ffa0415c144ddd"
+    },
+    {
+      "path": "EXO-Runtime/vcruntime140.dll",
+      "bytes": 124544,
+      "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
+    },
+    {
+      "path": "EXO-Runtime/vcruntime140_1.dll",
+      "bytes": 49792,
+      "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+    },
+    {
+      "path": "EXO-Runtime/vcruntime140_threads.dll",
+      "bytes": 38528,
+      "sha256": "219915cf20822f34d5e7c1fdd4e21ae7f3396881096c51036225fb8f84b47afa"
+    },
+    {
+      "path": "EXO.exe",
+      "bytes": 6144,
+      "sha256": "4fc367b0f909a4cce9f0931af49a3002b218d22d75b3e6526e7de60787a20fed"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "Play-Performance.cmd",
+      "bytes": 696,
+      "sha256": "cd4f855c99a1d6e7a6b4062c6d8111d8c077141ea6f2d6c514cab128e1c45bac"
+    },
+    {
+      "path": "Play-With-Cinematics.cmd",
+      "bytes": 151,
+      "sha256": "73bd0f081a4cfc8414cad51a787ec5182281aa48ea38dd610426c79527f5c6fd"
+    },
+    {
+      "path": "Play.cmd",
+      "bytes": 121,
+      "sha256": "a1fea85fab7d8aa2c154f9aacf482cabf7b17a82622a1d6d298c12b000f917af"
+    },
+    {
+      "path": "README-INSTALL.txt",
+      "bytes": 238,
+      "sha256": "78114618ac2f8f734681a8be7f7dee7236bcb595b388923a5fca155fa79476c9"
+    },
+    {
+      "path": "README-PERSISTENT-CACHE.md",
+      "bytes": 3191,
+      "sha256": "3b9579fd52c27cd9f00f873dd4d6caae99ec9595416a2454223ede30a498bc24"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1355,
+      "sha256": "c4ea714e1322dfe96b09eb155c25b746f472d3d0e34b13976dbd6a5f23acc460"
+    },
+    {
+      "path": "SOURCE-README.md",
+      "bytes": 325,
+      "sha256": "8e3c28e0d765e912cfa549b2e8a31efe39fe538c2df7e3d17f2dacebdc5b5ab5"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "bytes": 2431,
+      "sha256": "b9a241fc6bd32a90b2ccfc86f9ae4468ebd571fa3d1460b10ecc6029985fbd0f"
+    },
+    {
+      "path": "Tools/CodecInput.cs",
+      "bytes": 3845,
+      "sha256": "d8384c39781aa289eb5feaf6c3e08ba8bdae84c99ce12a7b8a4dd57fe6188d74"
+    },
+    {
+      "path": "Tools/Play-Native60.ps1",
+      "bytes": 4280,
+      "sha256": "5483cc28c5f7f9d09f0d90ccc8d9ded907c66eecfa5e852c476cc13fdda95b4b"
+    },
+    {
+      "path": "Tools/Setup-EXO.ps1",
+      "bytes": 12519,
+      "sha256": "359bc1d5189ba8111a61d5261da18286997b8ab9f5070396904d175d2a4341e9"
+    },
+    {
+      "path": "Warm Shaders.cmd",
+      "bytes": 1083,
+      "sha256": "5a99b7bd4ac10050c930082b654d0a2040482b3b6552cd04879bd4c073447736"
+    },
+    {
+      "path": "release.json",
+      "bytes": 1115,
+      "sha256": "ab3f4e079d6d7dc44301c13b36b1e0328ace9c049b60e435ca8221b561332ec4"
+    }
+  ],
+  "inventory_excludes": [
+    "PACKAGE-MANIFEST.json",
+    "SHA256SUMS.txt"
+  ],
+  "base_zip_sha256": "0543e893c1fb200b623baeb900c28efd086c46bc9a33a576562392e17b1470f9",
+  "runtime_unchanged": true,
+  "entry_unchanged": true
+}

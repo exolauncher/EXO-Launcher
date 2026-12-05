@@ -1,7 +1,13 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 set "ROOT=%VICTORY_GAME_DIR%"
-if not defined VICTORY_CONSOLE set "VICTORY_CONSOLE=series-x"
+rem Use the 1080p title workload unless the caller or saved F1 output selects another mode.
+rem Explicit native 1440p / 1080p render patches require the Series X title workload.
+if not defined VICTORY_CONSOLE (
+    set "VICTORY_CONSOLE=series-s"
+    if "%VICTORY_NATIVE_1440P%"=="1" set "VICTORY_CONSOLE=series-x"
+    if "%VICTORY_RENDER_1080P%"=="1" set "VICTORY_CONSOLE=series-x"
+)
 if not defined VICTORY_NATIVE_1440P set "VICTORY_NATIVE_1440P=0"
 if not defined VICTORY_CACHE_DIR set "VICTORY_CACHE_DIR=%LOCALAPPDATA%\FuzeEXO\cache"
 if not defined VICTORY_MENU_FILE set "VICTORY_MENU_FILE=%EXO_RELEASE%\EXO-Launcher\exo-settings.txt"
@@ -127,6 +133,8 @@ if not defined VICTORY_AMBIENT_AIR set "VICTORY_AMBIENT_AIR=1.2"
 if not defined VICTORY_AMBIENT_SPECULAR set "VICTORY_AMBIENT_SPECULAR=0.45,0.15"
 if not defined VICTORY_DLSS set "VICTORY_DLSS=1"
 if not defined VICTORY_DLSS_MODE set "VICTORY_DLSS_MODE=performance"
+rem Let Streamline observe presents for resource cleanup when DLSS runs without frame generation.
+if not defined VICTORY_STREAMLINE_PRESENT set "VICTORY_STREAMLINE_PRESENT=1"
 if not defined VICTORY_WATER_LIGHT set "VICTORY_WATER_LIGHT=0"
 if not defined VICTORY_VRS set "VICTORY_VRS=0"
 if not defined VICTORY_FRAMEGEN set "VICTORY_FRAMEGEN=0"
@@ -164,3 +172,4 @@ exit /b %errorlevel%
 :preplay_preview
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Prepare-ColdShaders.ps1" -WarmPreview
 exit /b %errorlevel%
+

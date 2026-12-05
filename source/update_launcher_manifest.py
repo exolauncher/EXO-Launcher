@@ -1,4 +1,4 @@
-"""Bind the required launcher support files in an assembled private .5 package.
+"""Bind the required launcher support files in an assembled private .6 package.
 
 The caller assembles and reviews the complete package first. This helper only
 updates its Components/manifest.json; it never installs, launches or publishes.
@@ -14,6 +14,7 @@ FILES = (
     "EXO-Launcher/Compatibility/Run-Warm.ps1",
     "EXO-Launcher/Compatibility/Prepare-ColdShaders.ps1",
     "EXO-Launcher/Compatibility/Existing-Profile.cmd",
+    "EXO-Launcher/Compatibility/Run-Play.ps1",
     "EXO-Launcher/Compatibility/Play-Profile.cmd",
     "EXO-Launcher/Compatibility/Ensure-Ready.cmd",
     "Tools/Play-Native60.ps1",

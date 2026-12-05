@@ -1,0 +1,3 @@
+# Preserve exact bytes used by source and updater hash inventories.
+source/** -text
+tools/update-2026.12.04.6/** -text

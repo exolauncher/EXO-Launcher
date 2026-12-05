@@ -13,9 +13,9 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyProduct("FuzeEXO")]
 [assembly: AssemblyCompany("FuzeEXO")]
 [assembly: AssemblyDescription("Game launcher and shader warmup for EXO Renderer")]
-[assembly: AssemblyVersion("2026.12.4.5")]
-[assembly: AssemblyFileVersion("2026.12.4.5")]
-[assembly: AssemblyInformationalVersion("2026.12.04.5")]
+[assembly: AssemblyVersion("2026.12.4.6")]
+[assembly: AssemblyFileVersion("2026.12.4.6")]
+[assembly: AssemblyInformationalVersion("2026.12.04.6")]
 internal static class ExoLauncher
 {
     internal const string Play = "EXO Launcher.cmd";
@@ -133,7 +133,54 @@ internal static class ExoLauncher
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
     }
-    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false)
+    internal static string CreatePlayReport(string folder, bool fixture)
+    {
+        string id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N");
+        string[] roots = fixture ? new[] { Path.Combine(folder, "Diagnostics") } : new[] {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EXO Launcher", "Diagnostics"),
+            Path.Combine(Path.GetTempPath(), "EXO Launcher", "Diagnostics") };
+        foreach (string root in roots)
+        {
+            try
+            {
+                string report = Path.Combine(root, id, "crash-report.txt");
+                Directory.CreateDirectory(Path.GetDirectoryName(report));
+                File.WriteAllText(report, "EXO launch report\r\nStarted UTC: " + DateTime.UtcNow.ToString("o") +
+                    "\r\nThe launcher started preparation. Detailed runtime evidence will appear here if preparation reaches the Play runner.\r\n");
+                return report;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (ArgumentException) { }
+            catch (NotSupportedException) { }
+        }
+        return null;
+    }
+    internal static string ExitHex(int code) { return "0x" + unchecked((uint)code).ToString("X8"); }
+    internal static string PlayExitMessage(int code, bool reportAvailable, string stage = null)
+    {
+        if (code == 0) return "";
+        string details = " (" + ExitHex(code) + "; code " + code + ").";
+        string help = reportAvailable ? " Open the crash report for details." : " A crash report could not be saved.";
+        if (code == unchecked((int)0xC0000005)) return (stage == "runtime" ? "Runtime access violation" :
+            stage == "preparation" ? "Preparation access violation" : "Access violation") + details + help;
+        if (code == 130 || code == 1223 || code == unchecked((int)0xC000013A)) return "Play cancelled" + details;
+        return "Play stopped" + details + help;
+    }
+    internal static string ReportStage(string report, int code)
+    {
+        try
+        {
+            string file = Path.Combine(Path.GetDirectoryName(report), "session.json");
+            if (!File.Exists(file) || new FileInfo(file).Length > 65536) return null;
+            var record = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(file));
+            if (!record.ContainsKey("exit_signed") || Convert.ToInt32(record["exit_signed"]) != code || !record.ContainsKey("stage")) return null;
+            string stage = record["stage"] as string;
+            return stage == "runtime" || stage == "preparation" ? stage : null;
+        }
+        catch (Exception) { return null; }
+    }
+    internal static Process StartWrapper(string folder, string name, bool skip, bool fixture, string progressFile, bool keepWarmCache = false, string playReport = null, string playPointer = null)
     {
         if (name != Play && name != Warm) throw new ArgumentException("Unknown launcher command.");
         if (!File.Exists(Path.Combine(folder, name))) throw new FileNotFoundException("Could not find " + name + " beside EXO Launcher.exe.");
@@ -153,6 +200,8 @@ internal static class ExoLauncher
         else if (!fixture) throw new InvalidDataException("Select your game folder before playing.");
         info.EnvironmentVariables["EXO_KEEP_WARM_CACHE"] = keepWarmCache ? "1" : "0";
         if (name == Play) info.EnvironmentVariables["EXO_SKIP_PRERECORDED"] = skip ? "1" : "0";
+        if (name == Play && playReport != null) info.EnvironmentVariables["EXO_DIAGNOSTIC_REPORT"] = playReport;
+        if (name == Play && playPointer != null) info.EnvironmentVariables["EXO_DIAGNOSTIC_POINTER"] = playPointer;
         if (name == Warm && progressFile != null) info.EnvironmentVariables["EXO_WARM_PROGRESS_FILE"] = progressFile;
         return Process.Start(info);
     }
@@ -168,6 +217,11 @@ internal sealed class LauncherWindow : Form
     internal readonly Button WarmButton = new Button();
     internal readonly Button FluxerButton = new Button();
     internal readonly Button FolderButton = new Button();
+    internal readonly LinkLabel CrashReportLink = new LinkLabel();
+    internal string OpenedReportForCheck;
+    private string playReport;
+    private string playPointer;
+    private bool reportAvailable;
     private readonly LinkLabel credits;
     private SetupReadiness readiness;
     private int openFluxerGeneration = -1;
@@ -239,10 +293,19 @@ internal sealed class LauncherWindow : Form
         FolderButton.Font = new Font("Segoe UI", 9);
         FolderButton.Click += delegate { ChooseGameFolder(); };
         UpdateFolderButton();
-        status.SetBounds(28, 327, 398, 60);
+        status.SetBounds(28, 327, 398, 56);
         status.ForeColor = Color.FromArgb(213, 228, 216);
         status.AutoEllipsis = true;
         Controls.Add(status);
+        CrashReportLink.Text = "Open crash report";
+        CrashReportLink.AccessibleName = "Open EXO crash report";
+        CrashReportLink.AutoSize = true;
+        CrashReportLink.Location = new Point(28, 385);
+        CrashReportLink.LinkColor = CrashReportLink.VisitedLinkColor = ExoLauncher.Green;
+        CrashReportLink.ActiveLinkColor = ExoLauncher.TextColor;
+        CrashReportLink.Visible = CrashReportLink.Enabled = false;
+        CrashReportLink.LinkClicked += delegate { OpenCrashReport(); };
+        Controls.Add(CrashReportLink);
         ConfigureButton(FluxerButton, ExoLauncher.FluxerText, new Rectangle(28, 391, 398, 40), false);
         FluxerButton.Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold);
         FluxerButton.AccessibleName = ExoLauncher.FluxerText;
@@ -273,12 +336,65 @@ internal sealed class LauncherWindow : Form
         bool changed = FluxerButton.Visible != ready;
         FluxerButton.Visible = FluxerButton.Enabled = ready;
         if (!changed) return;
+        LayoutFooter();
+    }
+    private void LayoutFooter()
+    {
         using (Graphics graphics = CreateGraphics())
         {
             float scale = graphics.DpiY / 96f;
-            ClientSize = new Size(ClientSize.Width, (int)Math.Round((ready ? 479 : 424) * scale));
-            credits.Top = (int)Math.Round((ready ? 447 : 392) * scale);
+            int extra = reportAvailable ? 26 : 0;
+            ClientSize = new Size(ClientSize.Width, (int)Math.Round(((FluxerButton.Visible ? 479 : 424) + extra) * scale));
+            FluxerButton.Top = (int)Math.Round((391 + extra) * scale);
+            credits.Top = (int)Math.Round(((FluxerButton.Visible ? 447 : 392) + extra) * scale);
         }
+    }
+    internal void OpenCrashReport()
+    {
+        if (!reportAvailable || playReport == null || !File.Exists(playReport)) return;
+        if (fixture) { OpenedReportForCheck = playReport; return; }
+        try
+        {
+            using (var viewer = Process.Start(new ProcessStartInfo(playReport) { UseShellExecute = true })) { }
+        }
+        catch (Exception e) { SetStatus("Could not open the crash report. " + e.Message); }
+    }
+    private void FinishPlay(int code)
+    {
+        if (playPointer != null)
+        {
+            try
+            {
+                if (File.Exists(playPointer) && new FileInfo(playPointer).Length <= 32768)
+                {
+                    string actual = File.ReadAllText(playPointer).Trim();
+                    if (Path.IsPathRooted(actual) && Path.GetFileName(actual) == "crash-report.txt" && File.Exists(actual))
+                        playReport = Path.GetFullPath(actual);
+                }
+            }
+            catch (Exception) { }
+            ClearPlayPointer();
+        }
+        string stage = playReport == null ? null : ExoLauncher.ReportStage(playReport, code);
+        if (playReport != null)
+        {
+            try { File.AppendAllText(playReport, "\r\nLauncher observed exit: " + code + " (" + ExoLauncher.ExitHex(code) + ").\r\n" +
+                (stage == null ? "The Play runner did not provide matching final metadata. This launcher record does not identify the failure stage.\r\n" : "")); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        reportAvailable = code != 0 && playReport != null && File.Exists(playReport);
+        CrashReportLink.Visible = CrashReportLink.Enabled = reportAvailable;
+        LayoutFooter();
+        SetStatus(ExoLauncher.PlayExitMessage(code, reportAvailable, stage));
+    }
+    private void ClearPlayPointer()
+    {
+        if (playPointer == null) return;
+        try { File.Delete(playPointer); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        playPointer = null;
     }
     private void QueueReadiness(int token, string key, bool ready, bool complete)
     {
@@ -496,7 +612,19 @@ internal sealed class LauncherWindow : Form
         try
         {
             if (warming) BeginWarmProgress();
-            Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile, KeepWarmCache.Checked);
+            else
+            {
+                try { playReport = ExoLauncher.CreatePlayReport(folder, fixture); }
+                catch (Exception) { playReport = null; } // Diagnostic storage never prevents Play.
+                ClearPlayPointer();
+                try { playPointer = Path.GetTempFileName(); }
+                catch (Exception) { playPointer = null; }
+                reportAvailable = false;
+                CrashReportLink.Visible = CrashReportLink.Enabled = false;
+                LayoutFooter();
+            }
+            Process started = ExoLauncher.StartWrapper(folder, name, Movies.Checked, fixture, warmProgressFile, KeepWarmCache.Checked,
+                warming ? null : playReport, warming ? null : playPointer);
             command = started;
             PlayButton.Enabled = WarmButton.Enabled = Movies.Enabled = KeepWarmCache.Enabled = FolderButton.Enabled = false;
             SetStatus(warming ? "Reading the recorded shader cache..." : "Starting EXO Renderer...");
@@ -523,14 +651,14 @@ internal sealed class LauncherWindow : Form
                             else
                                 SetStatus("Warm stopped (code " + code + ")." + (last.Length > 0 ? last : " See the setup steps in README.md."));
                         }
-                        else SetStatus(code == 0 ? "" : "Play exited with code " + code + ". Open EXO Setup.cmd to check this installation.");
+                        else FinishPlay(code);
                     });
                 }
                 catch (InvalidOperationException) { }
             };
             command.EnableRaisingEvents = true;
         }
-        catch (Exception e) { Finished(); Error(e.Message); }
+        catch (Exception e) { Finished(); ClearPlayPointer(); Error(e.Message); }
     }
     private void Finished()
     {
@@ -545,6 +673,7 @@ internal sealed class LauncherWindow : Form
             if (readiness != null) { readiness.Dispose(); readiness = null; }
             if (setup != null) { setup.Dispose(); setup = null; }
             EndWarmProgress();
+            ClearPlayPointer();
             warmTimer.Dispose();
             if (command != null) { command.Dispose(); command = null; }
             tip.Dispose();
@@ -1420,6 +1549,37 @@ internal static class LauncherCheck
                         "wrapper exit code was not shown");
             }
             checks.Add("the launcher shows a nonzero wrapper exit code and re-enables the controls");
+            File.WriteAllText(Path.Combine(folder, ExoLauncher.Play), "@echo off\r\nexit /b -1073741819\r\n");
+            using (var win = new LauncherWindow(folder, prefs, true))
+            {
+                win.StartPosition = FormStartPosition.Manual;
+                win.Location = new Point(-24000, -24000);
+                win.ShowInTaskbar = false;
+                win.Opacity = 0;
+                win.Show();
+                win.PlayButton.PerformClick();
+                PumpUntil(delegate { return win.PlayButton.Enabled; }, "Access-violation fixture did not finish.");
+                Require(win.StatusText.Contains("Access violation") && win.StatusText.Contains("0xC0000005") &&
+                    win.StatusText.Contains("-1073741819") && win.CrashReportLink.Visible && win.CrashReportLink.Enabled,
+                    "Access violation was not classified with its signed and hexadecimal codes and report link.");
+                win.OpenCrashReport();
+                string savedReport = win.OpenedReportForCheck;
+                Require(savedReport != null && File.ReadAllText(savedReport).Contains("-1073741819 (0xC0000005)"),
+                    "The report action did not select the matching persisted report.");
+                Require(win.CrashReportLink.Bottom < win.FluxerButton.Top,
+                    "The crash-report action overlaps the footer.");
+                using (var bmp = new Bitmap(win.Width, win.Height))
+                {
+                    win.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                    bmp.Save(Path.Combine(resultDir, "launcher-crash-preview.png"), ImageFormat.Png);
+                }
+                File.WriteAllText(Path.Combine(folder, ExoLauncher.Play), "@echo off\r\nexit /b 0\r\n");
+                win.PlayButton.PerformClick();
+                PumpUntil(delegate { return win.PlayButton.Enabled; }, "Normal-exit fixture did not finish.");
+                Require(win.StatusText == "" && !win.CrashReportLink.Visible && File.Exists(savedReport),
+                    "Normal exit must clear the error action without deleting the prior crash report.");
+            }
+            checks.Add("native signed access-violation exit reaches GUI classification and the matching report action; normal exit preserves the previous report and clears the action");
             File.Delete(Path.Combine(folder, "qa.release"));
             File.WriteAllLines(Path.Combine(folder, ExoLauncher.Warm), new[] {
                 "@echo off", "> \"%EXO_WARM_PROGRESS_FILE%\" echo active", ">> \"%EXO_WARM_PROGRESS_FILE%\" echo Worker 40 / 80 attempted. 40 built.",
@@ -1494,3 +1654,4 @@ internal static class LauncherCheck
         return code;
     }
 }
+

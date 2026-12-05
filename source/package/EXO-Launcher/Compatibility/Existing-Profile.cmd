@@ -79,17 +79,8 @@ if not defined EXO_SESSION_TRANSCRIPT set "EXO_SESSION_TRANSCRIPT=%EXO_RELEASE%\
 exit /b %errorlevel%
 :play
 if /i "%~1"=="--check" goto check
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Run-Warm.ps1" -BeforePlay
-set "EXO_WARM_RESULT=%errorlevel%"
-if not "%EXO_WARM_RESULT%"=="0" exit /b %EXO_WARM_RESULT%
-if not defined VICTORY_LOG_FILE set "VICTORY_LOG_FILE=%EXO_RUN_DIR%exo-renderer.log"
-if not defined VICTORY_DIAG_LOG_PATH set "VICTORY_DIAG_LOG_PATH=%EXO_RUN_DIR%exo-diagnostics.log"
-if not defined EXO_SESSION_TRANSCRIPT set "EXO_SESSION_TRANSCRIPT=nul"
-echo Starting EXO Renderer.
-call "%EXO_PLAY_COMMAND%" %* >"%EXO_SESSION_TRANSCRIPT%" 2>&1
-set "EXO_RESULT=%errorlevel%"
-if not "%EXO_RESULT%"=="0" echo EXO Renderer exited with code %EXO_RESULT%. Check the renderer diagnostics. 1>&2
-exit /b %EXO_RESULT%
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Run-Play.ps1" %*
+exit /b %errorlevel%
 :legacy
 if not defined EXO_SESSION_TRANSCRIPT set "EXO_SESSION_TRANSCRIPT=%EXO_RELEASE%\EXO-Launcher\Warm\exo-full-warm.log"
 echo Starting the installed full warm operation.
@@ -103,3 +94,4 @@ echo EXO game folder "%VICTORY_GAME_DIR%"
 echo EXO installed profile folder "%EXO_INSTALLED_LAUNCHER_DIR%"
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command "$v=(& $env:EXO_RENDERER --version); if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}; $n=[regex]::Match(($v -join ' '),'\d+\.\d+\.\d+'); if(-not $n.Success){exit 3}; Write-Output ('EXO Renderer version '+$n.Value)"
 exit /b %errorlevel%
+
